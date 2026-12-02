@@ -2879,9 +2879,6 @@ function confirmLensongFeeAndUnlock(jobId, feeAmount) {
       } else if (job.status === "picked_up") {
         stepActionBlock = waitingFuel10Slip ? `
           <div class="early-locked-box">
-            ⛽ รอผู้จ้างโอนตรงค่าน้ำมันงวดที่ 1 (10% = ฿${formatMoney2(pay.advancePayable)}) และแนบสลิปในห้องงานก่อนจึงจะกด "เริ่มออกเดินทาง" ได้
-          </div>
-          <button type="button" class="btn btn-outline btn-block" disabled>
             ล็อกปุ่มออกเดินทาง (รอสลิปค่าน้ำมัน 10%)
           </button>
         ` : `
