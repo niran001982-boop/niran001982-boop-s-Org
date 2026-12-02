@@ -1,0 +1,7 @@
+ALTER TABLE trucklink_jobs
+ADD COLUMN IF NOT EXISTS req_vehicle_type TEXT,
+ADD COLUMN IF NOT EXISTS req_vehicle_detail TEXT,
+ADD COLUMN IF NOT EXISTS req_min_width NUMERIC(5,2),
+ADD COLUMN IF NOT EXISTS req_min_length NUMERIC(5,2),
+ADD COLUMN IF NOT EXISTS req_min_height NUMERIC(5,2),
+ADD COLUMN IF NOT EXISTS cargo_weight_ton NUMERIC(6,2);

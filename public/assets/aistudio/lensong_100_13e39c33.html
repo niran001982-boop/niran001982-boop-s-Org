@@ -1,0 +1,2564 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>แล่นส่ง (lensong) - แพลตฟอร์มจับคู่งานรถบรรทุกโอนตรง 100%</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+        html, body {
+            font-family: 'Prompt', sans-serif;
+            background-color: #0f172a;
+            color: #0f172a;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+        input, select, textarea, button {
+            max-width: 100%;
+            font-family: 'Prompt', sans-serif;
+        }
+        input[type="date"], input[type="time"] {
+            min-width: 0;
+            width: 100%;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex justify-center bg-slate-900">
+
+    <!-- กรอบหน้าจอแอปมือถือ แล่นส่ง (lensong) -->
+    <div class="w-full max-w-[440px] min-h-screen bg-slate-100 flex flex-col relative shadow-2xl border-x border-slate-800 overflow-x-hidden">
+
+        <!-- แถบหัวแอปด้านบน (Top Header Bar) -->
+        <header class="sticky top-0 z-40 bg-slate-900 text-white px-3.5 py-3 flex items-center justify-between gap-2 border-b border-slate-800 shadow-md">
+            <div class="flex items-center gap-2.5 min-w-0 cursor-pointer select-none" ondblclick="openAdminModal()" title="ดับเบิลคลิกเปิดศูนย์ควบคุมรายได้แอดมิน">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-slate-900 font-extrabold text-base shrink-0 shadow">
+                    <i class="fa-solid fa-truck-fast"></i>
+                </div>
+                <div class="min-w-0">
+                    <div class="flex items-baseline gap-1">
+                        <span class="font-extrabold text-base text-white leading-none truncate">แล่นส่ง</span>
+                        <span class="text-[11px] font-bold text-amber-400 tracking-wide">lensong</span>
+                    </div>
+                    <div class="text-[10px] text-slate-300 truncate mt-0.5">โอนตรง 100% • ไม่หักเปอร์เซ็นต์</div>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" id="bell-alert-btn" onclick="toggleBellNotification()" class="w-8 h-8 rounded-xl bg-slate-800 text-emerald-400 border border-slate-700 flex items-center justify-center text-xs" title="เสียงกระดิ่งแจ้งเตือนงานใหม่">
+                    <i id="bell-alert-icon" class="fa-solid fa-bell"></i>
+                </button>
+                <button type="button" id="cloud-status-pill" onclick="openCloudConfigModal()" class="bg-slate-800 text-slate-300 border border-slate-700 text-[10px] font-bold px-2 py-1.5 rounded-xl flex items-center gap-1">
+                    <span id="cloud-status-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+                    <span id="cloud-status-text">Local</span>
+                </button>
+                <button type="button" onclick="openAdminModal()" class="w-8 h-8 rounded-xl bg-slate-800 text-amber-400 border border-slate-700 flex items-center justify-center text-xs" title="หลังบ้านรายได้ & ภาษีแอดมิน">
+                    <i class="fa-solid fa-shield-halved"></i>
+                </button>
+                <button type="button" id="header-auth-btn" onclick="openAuthModal()" class="bg-[#06C755] hover:bg-[#05b34c] text-white font-bold text-[11px] px-2.5 py-2 rounded-xl flex items-center gap-1 max-w-[110px] shadow">
+                    <i class="fa-brands fa-line text-sm shrink-0"></i>
+                    <span id="header-auth-label" class="truncate">เข้าสู่ระบบ</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- แถบป้ายโฆษณาพันธมิตร / Google AdSense (สร้างรายได้เสริม) -->
+        <div id="adsense-banner-slot" class="bg-amber-50 border-b border-amber-200 px-3 py-1.5 flex items-center justify-between gap-2 text-[11px]">
+            <div class="flex items-center gap-1.5 min-w-0">
+                <span class="bg-amber-400 text-slate-900 text-[9px] font-extrabold px-1.5 py-0.5 rounded shrink-0">PARTNER</span>
+                <span id="adsense-render-content" class="font-bold text-slate-800 truncate">ประกันภัยสินค้าขนส่ง แล่นส่ง แคร์ คุ้มครองสูงสุด 1 ล้านบาท</span>
+            </div>
+            <button type="button" onclick="openRulesModal()" class="text-[10px] font-bold text-amber-900 underline shrink-0">ดูสิทธิ์</button>
+        </div>
+
+        <!-- แถบแจ้งเตือนลอยด้านบน (Toast Notification) -->
+        <div id="toast-box" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-[408px] hidden">
+            <div class="bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-2xl border border-slate-700 flex items-start gap-2.5 text-xs">
+                <i id="toast-icon" class="fa-solid fa-circle-check text-emerald-400 text-base mt-0.5 shrink-0"></i>
+                <div class="flex-1 min-w-0">
+                    <div id="toast-title" class="font-bold text-xs truncate">สำเร็จ</div>
+                    <div id="toast-msg" class="text-slate-300 text-[11px] mt-0.5 leading-snug break-words">ดำเนินการเรียบร้อย</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- การ์ดสถานะสมาชิก โควตาฟรี 3+1 ครั้ง & กระเป๋าเครดิต -->
+        <div class="bg-slate-900 text-white px-3.5 pb-3.5 pt-2 space-y-2.5 rounded-b-3xl shadow">
+            <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-2.5 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                    <div id="top-member-name" class="text-xs font-extrabold text-white truncate">ผู้เยี่ยมชม (โหมดทดลองใช้งาน)</div>
+                    <div id="top-member-kyc" class="text-[10px] text-amber-400 font-medium truncate mt-0.5">กดเข้าสู่ระบบด้วย LINE รับสิทธิ์กดรับงานฟรี 3 ครั้ง</div>
+                </div>
+                <button type="button" onclick="openTaxKycModal()" class="bg-amber-400 hover:bg-amber-300 text-slate-900 text-[11px] font-extrabold px-3 py-1.5 rounded-xl shrink-0">
+                    ยืนยันตัวตน
+                </button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 text-xs">
+                <div class="bg-slate-800/70 border border-slate-700 rounded-xl p-2 flex items-center justify-between gap-1">
+                    <div class="min-w-0">
+                        <div class="text-[10px] text-slate-400">สิทธิ์กดรับงานฟรี</div>
+                        <div id="top-free-quota" class="text-xs font-extrabold text-[#06C755]">ฟรี 3 ครั้ง</div>
+                    </div>
+                    <button type="button" onclick="openTopupModal()" class="bg-slate-700 hover:bg-slate-600 text-amber-300 text-[10px] font-bold px-2 py-1 rounded-lg shrink-0">
+                        เครดิต ฿<span id="top-wallet-num">0</span>
+                    </button>
+                </div>
+
+                <div class="bg-slate-800/70 border border-slate-700 rounded-xl p-2 flex items-center justify-between gap-1">
+                    <div class="min-w-0">
+                        <div class="text-[10px] text-slate-400">ชวนเพื่อนรับฟรี +1</div>
+                        <div id="top-referral-code" class="text-xs font-mono font-extrabold text-sky-400 truncate">LS-8899</div>
+                    </div>
+                    <button type="button" onclick="shareInviteToLine()" class="bg-[#06C755] hover:bg-[#05b34c] text-white text-[10px] font-bold px-2.5 py-1 rounded-lg shrink-0 flex items-center gap-1">
+                        <i class="fa-brands fa-line"></i> เชิญ
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- พื้นที่เนื้อหาหลัก 4 แท็บ -->
+        <div class="flex-1 px-3.5 pt-4 pb-24 space-y-4 overflow-x-hidden">
+
+            <!-- ========================================================== -->
+            <!-- แท็บที่ 1: ผู้จ้างงาน (SHIPPER DISPATCH VIEW)               -->
+            <!-- ========================================================== -->
+            <main id="view-shipper" class="space-y-4">
+                <section class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                        <div>
+                            <span class="text-[10px] bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full font-bold">LENSONG SHIPPER</span>
+                            <h2 class="text-sm font-extrabold text-slate-900 mt-1">สร้างใบประกาศหารถ / สัญญาเช่า</h2>
+                        </div>
+                        <span class="text-[11px] font-bold text-emerald-600">โพสต์ฟรี 100%!</span>
+                    </div>
+
+                    <form onsubmit="handleCreateJob(event)" class="space-y-2.5 text-xs">
+                        <!-- คลังสินค้าประจำ -->
+                        <div class="bg-amber-50 border border-amber-200 rounded-xl p-2.5 space-y-1.5">
+                            <label class="block text-[10px] font-bold text-amber-950">🏭 คลังสินค้าประจำ (เลือกหรือพิมพ์บันทึกใหม่)</label>
+                            <div class="flex gap-1.5 relative">
+                                <input type="text" id="warehouse-custom-input" placeholder="ระบุชื่อคลังสินค้า / โรงงาน..." class="flex-1 min-w-0 bg-white border border-amber-300 rounded-xl px-2.5 py-2 text-xs">
+                                <button type="button" onclick="toggleWarehouseMenu()" class="bg-amber-200 text-amber-950 font-bold px-2.5 py-2 rounded-xl text-[11px] shrink-0">เลือก ▾</button>
+                                <button type="button" onclick="saveCurrentWarehouse()" class="bg-slate-900 text-white font-bold px-2.5 py-2 rounded-xl text-[11px] shrink-0" title="บันทึกคลังสินค้าประจำ"><i class="fa-solid fa-bookmark"></i></button>
+                                <div id="warehouse-custom-menu" class="hidden absolute left-0 right-0 top-full mt-1 bg-white border border-slate-200 rounded-xl shadow-xl z-30 max-h-40 overflow-y-auto divide-y divide-slate-100"></div>
+                            </div>
+                        </div>
+
+                        <!-- รูปแบบการจ้าง & ประเภทรถ -->
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-700 mb-1">รูปแบบการจ้างงาน</label>
+                                <select id="job-contract-type" onchange="calculateSmartFreightRate()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-2 py-2 text-[11px] font-semibold">
+                                    <option value="SPOT_ONEWAY">⚡ เหมาเที่ยวเดียว (1%)</option>
+                                    <option value="SPOT_ROUNDTRIP">🔄 เหมาไป-กลับ (1%)</option>
+                                    <option value="LTL_SHARED">📦 ฝากส่งไม่เต็มคัน LTL (1%)</option>
+                                    <option value="LEASE_DAILY">📅 เช่ารายวัน (5%)</option>
+                                    <option value="LEASE_MONTHLY">📆 เช่ารายเดือน (5%)</option>
+                                    <option value="LEASE_YEARLY">🏢 เช่ารายปี (5%)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-700 mb-1">ประเภทรถบรรทุก</label>
+                                <select id="job-truck-type" onchange="calculateSmartFreightRate()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-2 py-2 text-[11px] font-semibold">
+                                    <option value="4 ล้อตู้ทึบ/คอก">4 ล้อตู้ทึบ / คอก</option>
+                                    <option value="6 ล้อตู้ทึบ/คอก" selected>6 ล้อตู้ทึบ / คอก</option>
+                                    <option value="10 ล้อพื้นเรียบ/คอก">10 ล้อพื้นเรียบ / คอก</option>
+                                    <option value="เทรลเลอร์ / หัวลาก">เทรลเลอร์ / หัวลาก</option>
+                                    <option value="รถห้องเย็น">รถห้องเย็น</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- ต้นทาง - ปลายทาง -->
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-700 mb-1">ต้นทาง (จังหวัด)</label>
+                                <select id="job-origin" onchange="calculateSmartFreightRate()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-2 py-2 text-xs">
+                                    <option value="สกลนคร" selected>สกลนคร</option>
+                                    <option value="อุดรธานี">อุดรธานี</option>
+                                    <option value="ขอนแก่น">ขอนแก่น</option>
+                                    <option value="นครราชสีมา">นครราชสีมา</option>
+                                    <option value="กรุงเทพมหานคร">กรุงเทพมหานคร</option>
+                                    <option value="ชลบุรี">ชลบุรี</option>
+                                    <option value="ระยอง">ระยอง</option>
+                                    <option value="หนองคาย">หนองคาย</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-700 mb-1">ปลายทาง (จังหวัด)</label>
+                                <select id="job-dest" onchange="calculateSmartFreightRate()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-2 py-2 text-xs">
+                                    <option value="ชลบุรี" selected>ชลบุรี</option>
+                                    <option value="กรุงเทพมหานคร">กรุงเทพมหานคร</option>
+                                    <option value="ระยอง">ระยอง</option>
+                                    <option value="นครราชสีมา">นครราชสีมา</option>
+                                    <option value="ขอนแก่น">ขอนแก่น</option>
+                                    <option value="อุดรธานี">อุดรธานี</option>
+                                    <option value="สกลนคร">สกลนคร</option>
+                                    <option value="เวียงจันทน์ (สปป.ลาว)">เวียงจันทน์ (สปป.ลาว)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- จุดแวะส่ง Multi-Drop & แผนวิ่งต่อ -->
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-700 mb-1">จุดแวะส่ง (Multi-Drop)</label>
+                                <input type="text" id="job-multidrop" placeholder="เช่น แวะลงโคราช (ถ้ามี)" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-2 text-xs">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-700 mb-1">วันที่ & เวลานัดขึ้นของ</label>
+                                <div class="grid grid-cols-2 gap-1">
+                                    <input type="date" id="job-date" required class="w-full bg-slate-50 border border-slate-300 rounded-xl px-1.5 py-2 text-[11px]">
+                                    <input type="time" id="job-time" value="08:00" required class="w-full bg-slate-50 border border-slate-300 rounded-xl px-1.5 py-2 text-[11px]">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-700 mb-1">รายละเอียดสินค้า / น้ำหนักรวม</label>
+                            <input type="text" id="job-cargo" required placeholder="เช่น สินค้าเกษตรแปรรูป 6 ตัน / พาเลท 8 ตัว" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-2 text-xs">
+                        </div>
+
+                        <!-- กล่องคำนวณราคาค่าขนส่ง + ราคากลาง + ภาษี 1% / 3% / 5% -->
+                        <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-2">
+                            <div class="flex items-center justify-between text-[10px]">
+                                <span id="smart-route-distance-badge" class="bg-slate-200 text-slate-800 font-bold px-2 py-0.5 rounded-full">ระยะทาง ~685 กม.</span>
+                                <span id="smart-benchmark-badge" class="bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full">ราคากลางแนะนำ ฿12,500</span>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-700 mb-0.5">สถานะผู้จ่ายเงิน</label>
+                                    <select id="job-payer-entity" onchange="updateTaxPreview()" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-[11px]">
+                                        <option value="CORP">🏢 นิติบุคคล (หักภาษี)</option>
+                                        <option value="INDIVIDUAL">👤 บุคคลธรรมดา (ไม่หัก)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-700 mb-0.5">ค่าขนส่ง / ค่าเช่า (บาท)</label>
+                                    <input type="number" id="job-freight-fee" value="12500" min="500" oninput="updateTaxPreview()" required class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-extrabold text-emerald-700">
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-700 mb-0.5">ค่าแรงคนยก (หัก 3%)</label>
+                                    <input type="number" id="job-labor-fee" value="0" min="0" oninput="updateTaxPreview()" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-xs">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-700 mb-0.5">ค่าใช้จ่ายเพิ่มหน้างาน</label>
+                                    <input type="number" id="job-extra-fee" value="0" min="0" oninput="updateTaxPreview()" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-xs">
+                                </div>
+                            </div>
+
+                            <div id="low-rate-warning-box" class="hidden bg-rose-50 border border-rose-200 rounded-lg p-2 text-[10px] text-rose-800"></div>
+                            <div id="tax-preview-text" class="text-[10px] text-slate-700 bg-white rounded-lg p-2 border border-slate-200"></div>
+                        </div>
+
+                        <!-- เงื่อนไขการโอนตรง & เร่งด่วน Boost -->
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-700 mb-1">เงื่อนไขโอนตรง 100%</label>
+                                <select id="job-payment-term" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-2 py-2 text-[11px]">
+                                    <option value="ลงเสร็จโอน (COD)">ลงเสร็จโอน (COD)</option>
+                                    <option value="โอน 100% ก่อนออกรถ">โอน 100% ก่อนออกรถ</option>
+                                    <option value="น้ำมัน 25% + 75% ก่อนลง">น้ำมัน 25% + 75% ก่อนลง</option>
+                                    <option value="เครดิตวางบิล 15-30 วัน">เครดิตวางบิล 15-30 วัน</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-700 mb-1">เบอร์ติดต่อหน้างาน</label>
+                                <input type="tel" id="job-phone" value="089-123-4567" required class="w-full bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-2 text-xs">
+                            </div>
+                        </div>
+
+                        <label class="flex items-center gap-2 bg-rose-50 border border-rose-200 rounded-xl p-2.5 cursor-pointer">
+                            <input type="checkbox" id="job-urgent-boost" class="w-4 h-4 accent-rose-600">
+                            <div class="text-[11px] leading-tight">
+                                <span class="font-extrabold text-rose-900">🚀 ปักหมุดงานด่วนพิเศษ (+฿150)</span>
+                                <span class="block text-[10px] text-rose-700">ดันใบงานอยู่บนสุด + ยิงเสียงกระดิ่งแจ้งเตือนรถว่างทันที</span>
+                            </div>
+                        </label>
+
+                        <button type="submit" class="w-full bg-amber-400 hover:bg-amber-300 text-slate-900 font-extrabold py-3 rounded-xl shadow text-xs">
+                            <i class="fa-solid fa-paper-plane mr-1"></i> โพสต์ใบงาน แล่นส่ง & จับคู่อัตโนมัติ
+                        </button>
+                    </form>
+                </section>
+
+                <!-- กระดานใบงานของผู้จ้าง -->
+                <section class="space-y-2.5">
+                    <div class="flex items-center justify-between px-1">
+                        <h3 class="text-xs font-extrabold text-slate-800">กระดานติดตามใบงานผู้จ้าง</h3>
+                        <span id="shipper-job-count" class="bg-slate-900 text-amber-400 text-[10px] font-bold px-2.5 py-0.5 rounded-full">0 ใบงาน</span>
+                    </div>
+                    <div id="shipper-jobs-list" class="space-y-3"></div>
+                </section>
+            </main>
+
+            <!-- ========================================================== -->
+            <!-- แท็บที่ 2: คนขับรถ / ผู้รับจ้าง (CARRIER & BIDDING VIEW)    -->
+            <!-- ========================================================== -->
+            <main id="view-carrier" class="hidden space-y-4">
+                <!-- เรดาร์ปักหมุดหาเที่ยวกลับ & คำนวณกำไรสุทธิต่อเที่ยว -->
+                <section class="bg-slate-900 text-white rounded-2xl p-3.5 shadow space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <div>
+                            <span class="text-[9px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-2 py-0.5 rounded-full font-bold">LENSONG BACKHAUL RADAR</span>
+                            <h2 class="text-sm font-extrabold mt-1">เรดาร์หาเที่ยวกลับ & คำนวณกำไรสุทธิ</h2>
+                        </div>
+                        <button type="button" onclick="shareInviteToLine()" class="bg-[#06C755] text-white font-bold text-[10px] px-2.5 py-2 rounded-xl flex items-center gap-1 shrink-0 shadow">
+                            <i class="fa-brands fa-line text-sm"></i> เชิญรับฟรี +1
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <select id="backhaul-filter" onchange="renderAll()" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-2 py-2 text-[11px] text-white">
+                            <option value="ALL">จุดขึ้นของ: ทุกจังหวัด</option>
+                            <option value="สกลนคร">ขึ้นของ: สกลนคร</option>
+                            <option value="อุดรธานี">ขึ้นของ: อุดรธานี</option>
+                            <option value="ขอนแก่น">ขึ้นของ: ขอนแก่น</option>
+                            <option value="นครราชสีมา">ขึ้นของ: นครราชสีมา</option>
+                            <option value="กรุงเทพมหานคร">ขึ้นของ: กรุงเทพฯ</option>
+                            <option value="ชลบุรี">ขึ้นของ: ชลบุรี</option>
+                        </select>
+                        <select id="backhaul-dest-pin" onchange="renderAll()" class="w-full bg-slate-800 border border-emerald-600/60 rounded-xl px-2 py-2 text-[11px] text-emerald-300 font-semibold">
+                            <option value="ALL">🎯 ปักหมุดปลายทาง: ทั้งหมด</option>
+                            <option value="สกลนคร">กลับ: สกลนคร</option>
+                            <option value="อุดรธานี">กลับ: อุดรธานี</option>
+                            <option value="ขอนแก่น">กลับ: ขอนแก่น</option>
+                            <option value="ชลบุรี">กลับ: ชลบุรี</option>
+                            <option value="กรุงเทพมหานคร">กลับ: กรุงเทพฯ</option>
+                        </select>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2 bg-slate-800/80 border border-slate-700 rounded-xl p-2 text-[11px]">
+                        <div class="flex items-center justify-between gap-1">
+                            <span class="text-slate-400 text-[10px]">ค่าน้ำมัน/กม.:</span>
+                            <input type="number" id="calc-fuel-per-km" value="6.2" step="0.1" min="1" oninput="renderAll()" class="w-16 bg-slate-900 border border-slate-600 rounded-lg px-1.5 py-1 text-right font-bold text-amber-400 text-xs">
+                        </div>
+                        <div class="flex items-center justify-between gap-1">
+                            <span class="text-slate-400 text-[10px]">ค่าทางด่วน/ด่าน:</span>
+                            <input type="number" id="calc-toll-fee" value="0" step="50" min="0" oninput="renderAll()" class="w-20 bg-slate-900 border border-slate-600 rounded-lg px-1.5 py-1 text-right font-bold text-sky-400 text-xs">
+                        </div>
+                    </div>
+                </section>
+
+                <!-- งานที่คนขับรับแล้ว (บันทึกเวลา 5 ขั้นตอน & จับเวลารอคิว) -->
+                <section id="carrier-active-section" class="space-y-2.5">
+                    <h3 class="text-xs font-extrabold text-slate-800 px-1">🚛 งานที่กำลังวิ่ง (บันทึกเวลา 5 ขั้นตอน & จับเวลารอคิว)</h3>
+                    <div id="carrier-active-jobs" class="space-y-3"></div>
+                </section>
+
+                <!-- กระดานงานว่างพร้อมปุ่มรับงาน & ต่อรองราคา -->
+                <section class="space-y-2.5">
+                    <div class="flex items-center justify-between gap-2 px-1">
+                        <h3 class="text-xs font-extrabold text-slate-800">กระดานงานว่างโอนตรง 100%</h3>
+                        <span id="carrier-open-count" class="text-[11px] font-bold text-emerald-600">0 งานว่าง</span>
+                    </div>
+                    <div id="carrier-jobs-list" class="space-y-3"></div>
+                </section>
+            </main>
+
+            <!-- ========================================================== -->
+            <!-- แท็บที่ 3: แผนที่ GPS & กองรถ (FLEET & MAP VIEW)             -->
+            <!-- ========================================================== -->
+            <main id="view-fleet" class="hidden space-y-4">
+                <section class="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm">
+                    <div class="p-3.5 border-b border-slate-100 flex items-center justify-between gap-2">
+                        <h2 class="text-sm font-extrabold text-slate-900">แผนที่นำทางเส้นทางวิ่งจริง</h2>
+                        <select id="map-job-selector" onchange="renderLiveRouteMap()" class="bg-slate-100 border border-slate-300 rounded-xl px-2 py-1.5 text-[11px] font-bold max-w-[175px]"></select>
+                    </div>
+                    <div id="live-route-map-canvas"></div>
+                    <div class="p-3 bg-slate-50 border-t border-slate-200 grid grid-cols-2 gap-2">
+                        <button type="button" onclick="openExternalGoogleMaps()" class="bg-slate-900 text-white font-bold py-2.5 rounded-xl text-xs">
+                            <i class="fa-solid fa-diamond-turn-right text-amber-400 mr-1"></i> นำทาง Google Maps
+                        </button>
+                        <button type="button" onclick="triggerEmergencySos()" class="bg-rose-600 text-white font-bold py-2.5 rounded-xl text-xs">
+                            <i class="fa-solid fa-triangle-exclamation mr-1"></i> SOS รถเสียฉุกเฉิน
+                        </button>
+                    </div>
+                </section>
+
+                <section class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="text-sm font-extrabold text-slate-900">กองรถว่างพร้อมจับคู่อัตโนมัติ</h3>
+                            <p class="text-[10px] text-slate-500">จัดการสถานะรถและจ่ายงานให้รถในสังกัด</p>
+                        </div>
+                        <button type="button" onclick="openAddTruckModal()" class="bg-amber-400 text-slate-900 font-extrabold text-xs px-3 py-1.5 rounded-xl">
+                            + เพิ่มรถ
+                        </button>
+                    </div>
+                    <div id="fleet-trucks-list" class="space-y-2"></div>
+                </section>
+            </main>
+
+            <!-- ========================================================== -->
+            <!-- แท็บที่ 4: โปรไฟล์ผู้ใช้ (ผู้จ้าง / ผู้รับจ้าง) & ภาษี       -->
+            <!-- ========================================================== -->
+            <main id="view-tax" class="hidden space-y-4">
+                <!-- การ์ดโปรไฟล์หลัก + อัปโหลดรูปโปรไฟล์/โลโก้เองได้ -->
+                <section class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3.5">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="relative shrink-0">
+                                <img id="profile-avatar-img" src="https://placehold.co/120x120/0f172a/fbbf24?text=LS" alt="รูปโปรไฟล์" class="w-16 h-16 rounded-2xl object-cover border-2 border-amber-400 shadow-sm">
+                                <label class="absolute -bottom-1.5 -right-1.5 w-7 h-7 rounded-full bg-slate-900 text-amber-400 border-2 border-white flex items-center justify-center cursor-pointer shadow" title="เปลี่ยนรูปโปรไฟล์ / โลโก้บริษัท">
+                                    <i class="fa-solid fa-camera text-[11px]"></i>
+                                    <input type="file" accept="image/*" onchange="handleUploadProfileAvatar(this)" class="hidden">
+                                </label>
+                            </div>
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-1.5">
+                                    <span id="profile-role-badge" class="text-[10px] font-extrabold bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full">ผู้ใช้งานทั่วไป</span>
+                                    <span id="profile-kyc-badge" class="text-[10px] font-bold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">รอยืนยันตัวตน</span>
+                                </div>
+                                <h2 id="profile-display-name" class="text-sm font-extrabold text-slate-900 truncate mt-1">ผู้เยี่ยมชม (กดเข้าสู่ระบบ)</h2>
+                                <p id="profile-display-sub" class="text-[11px] text-slate-500 truncate">อัปโหลดรูปโปรไฟล์และกรอกข้อมูลได้ด้านล่าง</p>
+                            </div>
+                        </div>
+                        <button type="button" onclick="openTaxKycModal()" class="bg-amber-400 hover:bg-amber-300 text-slate-900 font-extrabold text-[11px] px-3 py-1.5 rounded-xl shrink-0">
+                            แก้ไขข้อมูล
+                        </button>
+                    </div>
+
+                    <!-- สลับบทบาทการใช้งาน ผู้จ้าง / ผู้รับจ้าง -->
+                    <div class="bg-slate-100 p-1 rounded-xl grid grid-cols-2 gap-1 text-xs">
+                        <button type="button" id="profile-switch-shipper" onclick="switchMemberRole('SHIPPER')" class="py-2 rounded-lg font-bold bg-white text-slate-900 shadow-sm">
+                            🏢 บัญชีผู้จ้างงาน
+                        </button>
+                        <button type="button" id="profile-switch-carrier" onclick="switchMemberRole('DRIVER')" class="py-2 rounded-lg font-bold text-slate-600">
+                            🚛 บัญชีผู้รับจ้าง / คนขับ
+                        </button>
+                    </div>
+
+                    <!-- สถิติภาพรวมของผู้ใช้ -->
+                    <div class="grid grid-cols-3 gap-2 text-center">
+                        <div class="bg-slate-50 border border-slate-200 rounded-xl p-2">
+                            <div id="stat-total-trips" class="text-sm font-extrabold text-slate-900">0</div>
+                            <div class="text-[10px] text-slate-500">งานทั้งหมด</div>
+                        </div>
+                        <div class="bg-slate-50 border border-slate-200 rounded-xl p-2">
+                            <div id="stat-completed-trips" class="text-sm font-extrabold text-emerald-600">0</div>
+                            <div class="text-[10px] text-slate-500">สำเร็จแล้ว</div>
+                        </div>
+                        <div class="bg-slate-50 border border-slate-200 rounded-xl p-2">
+                            <div id="stat-total-volume" class="text-sm font-extrabold text-amber-600">฿0</div>
+                            <div class="text-[10px] text-slate-500">ยอดเงินหมุนเวียน</div>
+                        </div>
+                    </div>
+
+                    <!-- รายละเอียดข้อมูลสำคัญ (แยกตามบทบาท ผู้จ้าง / ผู้รับจ้าง) -->
+                    <div id="profile-kyc-summary-box" class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1.5 text-xs">
+                        <div class="text-slate-500">ยังไม่ได้เข้าสู่ระบบ กดปุ่ม "เข้าสู่ระบบ" ด้านบนเพื่อสมัครด่วนด้วย LINE</div>
+                    </div>
+
+                    <!-- แกลเลอรีรูปภาพเอกสาร & รูปถ่ายรถที่ผู้ใช้อัปโหลดไว้ -->
+                    <div id="profile-uploaded-gallery" class="hidden space-y-1.5">
+                        <div class="text-[11px] font-bold text-slate-700">📸 รูปภาพเอกสารและรูปถ่ายที่อัปโหลดไว้:</div>
+                        <div id="profile-gallery-grid" class="grid grid-cols-4 gap-1.5"></div>
+                    </div>
+                </section>
+
+                <!-- ตรวจสอบเครดิตคู่ค้า & แบล็กลิสต์ -->
+                <section class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-sm font-extrabold text-slate-900">🛡️ ตรวจสอบเครดิตคู่ค้า & แบล็กลิสต์</h3>
+                        <button type="button" onclick="openBlacklistReportModal()" class="bg-rose-600 text-white font-bold text-[10px] px-2.5 py-1.5 rounded-xl">
+                            + รายงานคู่ค้า
+                        </button>
+                    </div>
+                    <div id="blacklist-registry-list" class="space-y-1.5 text-xs"></div>
+                </section>
+
+                <!-- ประวัติงานย้อนหลัง (History) -->
+                <section class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-sm font-extrabold text-slate-900">ประวัติงานและรายการย้อนหลัง</h3>
+                        <select id="history-status-filter" onchange="renderAll()" class="bg-slate-100 border border-slate-300 rounded-lg px-2 py-1 text-[11px] font-bold">
+                            <option value="ALL">ทั้งหมด</option>
+                            <option value="OPEN">รอรับงาน</option>
+                            <option value="ACCEPTED">กำลังวิ่ง / สำเร็จ</option>
+                        </select>
+                    </div>
+                    <div id="profile-history-list" class="space-y-2"></div>
+                </section>
+
+                <!-- สรุปภาษีหัก ณ ที่จ่าย 1% / 3% / 5% & ส่งออกไฟล์ -->
+                <section class="bg-white rounded-2xl p-4 border border-purple-200 shadow-sm space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <span class="text-[9px] bg-purple-100 text-purple-800 px-2 py-0.5 rounded-full font-bold">AUTO-TAX ENGINE</span>
+                            <h2 class="text-sm font-extrabold text-slate-900 mt-0.5">เอกสารภาษี 50 ทวิ & ภ.ง.ด.3 / 53</h2>
+                        </div>
+                        <div class="flex gap-1.5">
+                            <button type="button" onclick="exportTaxCsv('PND3')" class="bg-blue-600 text-white font-bold px-2.5 py-1 rounded-lg text-[10px]">ภ.ง.ด.3</button>
+                            <button type="button" onclick="exportTaxCsv('PND53')" class="bg-indigo-600 text-white font-bold px-2.5 py-1 rounded-lg text-[10px]">ภ.ง.ด.53</button>
+                        </div>
+                    </div>
+                    <div id="tax-modal-jobs-breakdown" class="space-y-2"></div>
+                </section>
+            </main>
+        </div>
+
+        <!-- แถบเมนูนำทางด้านล่าง 4 ปุ่ม -->
+        <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[440px] z-40 bg-white border-t border-slate-200 grid grid-cols-4 py-2 px-1 shadow-[0_-4px_12px_rgba(0,0,0,0.06)]">
+            <button type="button" id="nav-shipper" onclick="switchRoleView('shipper')" class="flex flex-col items-center justify-center py-0.5 text-amber-600 font-bold">
+                <i class="fa-solid fa-building text-base"></i>
+                <span class="text-[10px] mt-1">ผู้จ้างงาน</span>
+            </button>
+            <button type="button" id="nav-carrier" onclick="switchRoleView('carrier')" class="flex flex-col items-center justify-center py-0.5 text-slate-400 font-medium">
+                <i class="fa-solid fa-truck text-base"></i>
+                <span class="text-[10px] mt-1">คนขับรถ</span>
+            </button>
+            <button type="button" id="nav-fleet" onclick="switchRoleView('fleet')" class="flex flex-col items-center justify-center py-0.5 text-slate-400 font-medium">
+                <i class="fa-solid fa-map-location-dot text-base"></i>
+                <span class="text-[10px] mt-1">แผนที่/รถ</span>
+            </button>
+            <button type="button" id="nav-tax" onclick="switchRoleView('tax')" class="flex flex-col items-center justify-center py-0.5 text-slate-400 font-medium">
+                <i class="fa-solid fa-user-shield text-base"></i>
+                <span class="text-[10px] mt-1">โปรไฟล์/ภาษี</span>
+            </button>
+        </nav>
+
+        <!-- ========================================================== -->
+        <!-- หน้าต่างย่อยทั้งหมด (MODALS)                               -->
+        <!-- ========================================================== -->
+
+        <!-- 1. หน้าต่างเข้าสู่ระบบ / สมัครด่วนด้วย LINE -->
+        <div id="member-auth-modal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-2">
+            <div class="bg-white w-full max-w-[420px] rounded-3xl p-5 space-y-3.5 shadow-2xl">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                    <h3 class="font-extrabold text-sm text-slate-900">เข้าสู่ระบบ / สมัครสมาชิก แล่นส่ง</h3>
+                    <button type="button" onclick="document.getElementById('member-auth-modal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <div class="bg-[#06C755]/10 border border-[#06C755]/30 rounded-2xl p-3.5 space-y-2.5">
+                    <div class="text-xs font-extrabold text-slate-900 flex items-center gap-1.5">
+                        <i class="fa-brands fa-line text-[#06C755] text-lg"></i> สมัครด่วนด้วย LINE (รับสิทธิ์กดงานฟรี 3 ครั้ง)
+                    </div>
+                    <div class="grid grid-cols-3 gap-1.5">
+                        <button type="button" onclick="quickLineLogin('DRIVER')" class="bg-[#06C755] text-white font-bold py-2.5 rounded-xl text-[11px]">คนขับรถ</button>
+                        <button type="button" onclick="quickLineLogin('FLEET')" class="bg-[#06C755] text-white font-bold py-2.5 rounded-xl text-[11px]">บริษัทรถ</button>
+                        <button type="button" onclick="quickLineLogin('SHIPPER')" class="bg-slate-900 text-white font-bold py-2.5 rounded-xl text-[11px]">ผู้จ้างงาน</button>
+                    </div>
+                </div>
+                <form onsubmit="handleMemberRegister(event)" class="space-y-2.5 text-xs">
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-600 mb-1">หรือสมัครด้วยชื่อและเบอร์โทรศัพท์</label>
+                        <input type="text" id="reg-name" required placeholder="ชื่อ-นามสกุล / ชื่อบริษัท" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2">
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <input type="tel" id="reg-phone" required placeholder="เบอร์โทรศัพท์" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-2">
+                        <input type="text" id="reg-referral-code" placeholder="รหัสแนะนำ (ถ้ามี)" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-2 uppercase">
+                    </div>
+                    <button type="submit" class="w-full bg-amber-400 text-slate-900 font-extrabold py-2.5 rounded-xl">เปิดบัญชีใช้งานทันที</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- 2. หน้าต่างยืนยันหลักฐานภาษี & KYC (ประทับลายน้ำ PDPA อัตโนมัติ) -->
+        <div id="tax-kyc-modal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-2">
+            <div class="bg-white w-full max-w-[420px] max-h-[90vh] overflow-y-auto rounded-3xl p-5 space-y-3 shadow-2xl">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                    <h3 class="font-extrabold text-sm text-slate-900">ยืนยันหลักฐานภาษี & เอกสาร KYC</h3>
+                    <button type="button" onclick="document.getElementById('tax-kyc-modal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <form onsubmit="handleSaveTaxKyc(event)" class="space-y-2.5 text-xs">
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-600 mb-1">ชื่อ-สกุล / ชื่อบริษัท</label>
+                            <input type="text" id="kyc-fullname" required class="w-full bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-2">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-600 mb-1">เบอร์โทรศัพท์</label>
+                            <input type="tel" id="kyc-phone" required class="w-full bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-2">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-600 mb-1">เลขผู้เสียภาษี 13 หลัก</label>
+                            <input type="text" id="kyc-tax-id" maxlength="13" required placeholder="13 หลัก" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-2 font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-600 mb-1">วันหมดอายุบัตร ปชช.</label>
+                            <input type="date" id="kyc-id-expiry" value="2030-12-31" required class="w-full bg-slate-50 border border-slate-300 rounded-xl px-2 py-2">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <label class="bg-slate-50 border border-slate-300 rounded-xl p-2 text-center cursor-pointer">
+                            <div class="font-bold text-[10px] text-slate-700">+ บัตร ปชช. ด้านหน้า</div>
+                            <input type="file" accept="image/*" onchange="previewKycImage(this, 'kyc-front-img', 'frontId')" class="hidden">
+                            <img id="kyc-front-img" class="hidden mt-1 h-12 w-full object-cover rounded">
+                        </label>
+                        <label class="bg-slate-50 border border-slate-300 rounded-xl p-2 text-center cursor-pointer">
+                            <div class="font-bold text-[10px] text-slate-700">+ บัตร ปชช. ด้านหลัง</div>
+                            <input type="file" accept="image/*" onchange="previewKycImage(this, 'kyc-back-img', 'backId')" class="hidden">
+                            <img id="kyc-back-img" class="hidden mt-1 h-12 w-full object-cover rounded">
+                        </label>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-600 mb-1">ที่อยู่สำหรับออกเอกสารภาษี / ใบ 50 ทวิ</label>
+                        <input type="text" id="kyc-address" placeholder="บ้านเลขที่ ตำบล อำเภอ จังหวัด รหัสไปรษณีย์" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-2">
+                    </div>
+                    <div id="kyc-shipper-extra" class="hidden bg-amber-50/70 border border-amber-200 rounded-xl p-2.5 space-y-2">
+                        <div class="text-[10px] font-bold text-amber-900">ข้อมูลเพิ่มเติมสำหรับผู้จ้างงาน (โรงงาน / ร้านค้า)</div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <input type="text" id="kyc-company-branch" placeholder="สาขา (เช่น สำนักงานใหญ่)" value="สำนักงานใหญ่" class="w-full bg-white border border-amber-300 rounded-lg px-2 py-1.5 text-xs">
+                            <input type="text" id="kyc-default-cargo" placeholder="ประเภทสินค้าประจำ" class="w-full bg-white border border-amber-300 rounded-lg px-2 py-1.5 text-xs">
+                        </div>
+                        <label class="block bg-white border border-amber-300 rounded-xl p-2 text-center cursor-pointer">
+                            <div class="font-bold text-[10px] text-amber-900">+ แนบรูปหนังสือรับรองบริษัท / ภ.พ.20 / หน้าร้าน</div>
+                            <input type="file" accept="image/*" onchange="previewKycImage(this, 'kyc-biz-img', 'bizDoc')" class="hidden">
+                            <img id="kyc-biz-img" class="hidden mt-1 h-12 w-full object-cover rounded">
+                        </label>
+                    </div>
+                    <div id="kyc-carrier-extra" class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-2">
+                        <div class="text-[10px] font-bold text-slate-700">ข้อมูลรับเงิน ใบขับขี่ & ทะเบียนรถ (สำหรับผู้รับจ้าง/คนขับ)</div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <select id="kyc-bank-name" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-xs">
+                                <option value="กสิกรไทย (KBank)">กสิกรไทย (KBank)</option>
+                                <option value="ไทยพาณิชย์ (SCB)">ไทยพาณิชย์ (SCB)</option>
+                                <option value="กรุงไทย (KTB)">กรุงไทย (KTB)</option>
+                                <option value="กรุงเทพ (BBL)">กรุงเทพ (BBL)</option>
+                                <option value="ธ.ก.ส. (BAAC)">ธ.ก.ส. (BAAC)</option>
+                                <option value="พร้อมเพย์">พร้อมเพย์ (PromptPay)</option>
+                            </select>
+                            <input type="text" id="kyc-bank-acc" placeholder="เลขบัญชีรับโอนค่าเที่ยว" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-mono">
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <input type="text" id="kyc-truck-plate" placeholder="ป้ายทะเบียนรถ" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-xs">
+                            <input type="date" id="kyc-license-expiry" value="2028-12-31" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-xs" title="วันหมดอายุใบขับขี่">
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <label class="bg-white border border-slate-300 rounded-xl p-2 text-center cursor-pointer">
+                                <div class="font-bold text-[10px] text-slate-700">+ รูปใบขับขี่/เล่มรถ</div>
+                                <input type="file" accept="image/*" onchange="previewKycImage(this, 'kyc-lic-img', 'licenseDoc')" class="hidden">
+                                <img id="kyc-lic-img" class="hidden mt-1 h-12 w-full object-cover rounded">
+                            </label>
+                            <label class="bg-white border border-slate-300 rounded-xl p-2 text-center cursor-pointer">
+                                <div class="font-bold text-[10px] text-slate-700">+ รูปถ่ายตัวรถ</div>
+                                <input type="file" accept="image/*" onchange="previewKycImage(this, 'kyc-car-img', 'truckPhoto')" class="hidden">
+                                <img id="kyc-car-img" class="hidden mt-1 h-12 w-full object-cover rounded">
+                            </label>
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full bg-emerald-600 text-white font-extrabold py-2.5 rounded-xl">บันทึกข้อมูลโปรไฟล์และหลักฐาน</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- 3. ห้องแชทประสานงานกลาง (ป้องกันการส่งเบอร์โทรก่อนรับงาน) -->
+        <div id="job-chat-modal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-2">
+            <div class="bg-white w-full max-w-[420px] h-[75vh] flex flex-col rounded-3xl overflow-hidden shadow-2xl">
+                <div class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between">
+                    <h3 id="chat-modal-title" class="font-bold text-xs truncate">แชทประสานงาน แล่นส่ง</h3>
+                    <button type="button" onclick="document.getElementById('job-chat-modal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <div id="chat-messages-box" class="flex-1 p-3 overflow-y-auto bg-slate-100 space-y-2 text-xs"></div>
+                <form onsubmit="sendJobChatMessage(event)" class="p-2.5 bg-white border-t border-slate-200 flex items-center gap-1.5">
+                    <button type="button" onclick="sendGpsPinToChat()" class="bg-indigo-100 text-indigo-800 px-2.5 py-2 rounded-xl text-[11px] font-bold shrink-0">
+                        <i class="fa-solid fa-location-crosshairs"></i> GPS
+                    </button>
+                    <input type="text" id="chat-input-text" placeholder="พิมพ์ข้อความ..." class="flex-1 min-w-0 bg-slate-100 border border-slate-300 rounded-xl px-3 py-2 text-xs">
+                    <button type="submit" class="bg-amber-400 text-slate-900 font-extrabold px-3.5 py-2 rounded-xl text-xs shrink-0">ส่ง</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- 4. หน้าต่างเติมเครดิตผ่าน QR พร้อมเพย์จริง + แนบสลิป -->
+        <div id="topup-modal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-2">
+            <div class="bg-white w-full max-w-[420px] max-h-[90vh] overflow-y-auto rounded-3xl p-5 space-y-3 shadow-2xl">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                    <h3 class="font-extrabold text-sm text-slate-900">เติมเครดิตผ่าน QR พร้อมเพย์</h3>
+                    <button type="button" onclick="document.getElementById('topup-modal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-[11px] text-slate-700 space-y-0.5">
+                    <div class="font-bold text-slate-900">อัตราค่าบริการระบบตามขนาดรถ (หลังครบโควตาฟรี):</div>
+                    <div>• 4 ล้อ: <b>฿100</b> | 6 ล้อ: <b>฿200</b> | 10 ล้อ: <b>฿300</b> | เทรลเลอร์/ห้องเย็น: <b>฿500</b></div>
+                </div>
+                <div class="bg-slate-900 text-white rounded-2xl p-3 text-center space-y-1.5">
+                    <div id="topup-merchant-name" class="text-xs font-bold text-amber-400">หจก. แล่นส่ง โลจิสติกส์ (lensong)</div>
+                    <div id="topup-promptpay-id" class="font-mono text-base font-extrabold text-white">089-999-8888</div>
+                    <div class="bg-white rounded-xl p-2 inline-block mx-auto">
+                        <img id="topup-qr-img" src="https://promptpay.io/0899998888/200.png" alt="PromptPay QR" class="w-28 h-28 mx-auto">
+                        <div id="topup-qr-amount-label" class="text-[11px] font-extrabold text-slate-900 mt-1">ยอดชำระ: ฿200</div>
+                    </div>
+                </div>
+                <div class="grid grid-cols-3 gap-2 text-center">
+                    <button type="button" onclick="selectTopupPackage(200)" class="bg-emerald-50 border border-emerald-300 rounded-xl p-2 font-extrabold text-emerald-800 text-xs">+฿200</button>
+                    <button type="button" onclick="selectTopupPackage(500)" class="bg-emerald-50 border border-emerald-300 rounded-xl p-2 font-extrabold text-emerald-800 text-xs">+฿500</button>
+                    <button type="button" onclick="selectTopupPackage(1000)" class="bg-amber-50 border border-amber-300 rounded-xl p-2 font-extrabold text-amber-900 text-xs">+฿1,000</button>
+                </div>
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-1.5 text-xs">
+                    <label class="block text-[11px] font-bold text-slate-700">📎 แนบสลิปโอนเงินเพื่อเติมเครดิตเข้ากระเป๋าทันที</label>
+                    <input type="file" accept="image/*" onchange="previewTopupSlip(this)" class="w-full text-[11px]">
+                    <img id="topup-slip-preview" class="hidden h-16 w-full object-cover rounded-lg border">
+                </div>
+                <button type="button" onclick="confirmTopupWithSlip()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold py-2.5 rounded-xl text-xs shadow">
+                    ยืนยันเติมเครดิต +฿<span id="confirm-topup-btn-amt">200</span> ทันที
+                </button>
+            </div>
+        </div>
+
+        <!-- 5. หน้าต่างเพิ่มรถเข้ากองรถ -->
+        <div id="add-truck-modal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-2">
+            <div class="bg-white w-full max-w-[420px] rounded-3xl p-5 space-y-3 shadow-2xl">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                    <h3 class="font-extrabold text-sm text-slate-900">เพิ่มรถเข้ากองรถ แล่นส่ง</h3>
+                    <button type="button" onclick="document.getElementById('add-truck-modal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <form onsubmit="handleAddTruck(event)" class="space-y-2.5 text-xs">
+                    <input type="text" id="truck-plate" required placeholder="ป้ายทะเบียน เช่น 70-4589 สกลนคร" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2">
+                    <select id="truck-kind" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2">
+                        <option value="4 ล้อตู้ทึบ/คอก">4 ล้อตู้ทึบ / คอก</option>
+                        <option value="6 ล้อตู้ทึบ/คอก" selected>6 ล้อตู้ทึบ / คอก</option>
+                        <option value="10 ล้อพื้นเรียบ/คอก">10 ล้อพื้นเรียบ / คอก</option>
+                        <option value="เทรลเลอร์ / หัวลาก">เทรลเลอร์ / หัวลาก</option>
+                        <option value="รถห้องเย็น">รถห้องเย็น</option>
+                    </select>
+                    <input type="text" id="truck-loc" required value="สกลนคร" placeholder="จังหวัดจุดจอดรถ" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2">
+                    <button type="submit" class="w-full bg-amber-400 text-slate-900 font-extrabold py-2.5 rounded-xl">บันทึกรถว่างพร้อมวิ่งงาน</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- 6. หน้าต่างยื่นต่อรองราคาสำหรับคนขับ (Counter-Offer Modal) -->
+        <div id="counter-offer-modal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-2">
+            <div class="bg-white w-full max-w-[420px] rounded-3xl p-5 space-y-3 shadow-2xl">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                    <h3 id="bid-modal-title" class="font-extrabold text-sm text-slate-900 truncate">เสนอราคาที่รถวิ่งได้จริง</h3>
+                    <button type="button" onclick="document.getElementById('counter-offer-modal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <form onsubmit="submitCounterOffer(event)" class="space-y-2.5 text-xs">
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-1">
+                        <div class="flex justify-between">
+                            <span class="text-slate-500">ราคาที่ผู้จ้างเสนอ:</span>
+                            <b id="bid-shipper-price" class="text-slate-900">฿0</b>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-slate-500">ราคากลางมาตรฐานเส้นทางนี้:</span>
+                            <b id="bid-benchmark-price" class="text-emerald-700">฿0</b>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-700 mb-1">ราคาค่าขนส่งที่คุณเสนอวิ่งได้จริง (บาท)</label>
+                        <input type="number" id="bid-offer-amount" required min="500" class="w-full bg-indigo-50 border border-indigo-300 rounded-xl px-3 py-2 text-sm font-extrabold text-indigo-950">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-700 mb-1">เหตุผล / รายละเอียด (เช่น ค่าน้ำมัน + ทางด่วน)</label>
+                        <input type="text" id="bid-offer-reason" required placeholder="เช่น ระยะทางไกล ค่าน้ำมันไป-กลับสูง ขอยืนที่ราคากลางครับ" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2">
+                    </div>
+                    <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold py-2.5 rounded-xl">ส่งราคาต่อรองให้ผู้จ้างพิจารณา</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- 7. หน้าต่างรายงานคู่ค้า & ตรวจสอบแบล็กลิสต์ -->
+        <div id="blacklist-report-modal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-2">
+            <div class="bg-white w-full max-w-[420px] rounded-3xl p-5 space-y-3 shadow-2xl">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                    <h3 class="font-extrabold text-sm text-rose-700">🚨 รายงานคู่ค้าผิดนัด / ค้างชำระค่าขนส่ง</h3>
+                    <button type="button" onclick="document.getElementById('blacklist-report-modal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <form onsubmit="submitBlacklistReport(event)" class="space-y-2.5 text-xs">
+                    <input type="text" id="bl-target-name" required placeholder="ชื่อคู่ค้า / ทะเบียนรถ / ชื่อบริษัท" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2">
+                    <select id="bl-issue-type" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2">
+                        <option value="ค้างชำระค่าขนส่งเกินกำหนด">ค้างชำระค่าขนส่งเกินกำหนด</option>
+                        <option value="กดรับงานแล้วเทงานไม่มาตามนัด">กดรับงานแล้วเทงานไม่มาตามนัด</option>
+                        <option value="หลอกให้โอนเงินนอกระบบ">หลอกให้โอนเงินนอกระบบ</option>
+                    </select>
+                    <input type="text" id="bl-detail" required placeholder="เลขใบงานอ้างอิง & รายละเอียด" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2">
+                    <button type="submit" class="w-full bg-rose-600 text-white font-extrabold py-2.5 rounded-xl">บันทึกลงระบบเฝ้าระวังเครดิต</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- 8. พรีวิวเอกสารภาษี 50 ทวิ & ใบสำคัญรับเงินอัตโนมัติ -->
+        <div id="auto-tax-voucher-modal" class="hidden fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-2">
+            <div class="bg-white w-full max-w-[420px] max-h-[90vh] overflow-y-auto rounded-3xl p-5 space-y-3 shadow-2xl">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                    <h3 id="voucher-modal-title" class="font-extrabold text-sm text-slate-900">เอกสารภาษีอัตโนมัติ</h3>
+                    <button type="button" onclick="document.getElementById('auto-tax-voucher-modal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <div id="voucher-preview-body" class="bg-slate-50 border border-slate-300 rounded-2xl p-3 text-[11px] font-mono text-slate-800 whitespace-pre-wrap leading-relaxed"></div>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="window.print()" class="bg-slate-900 text-white font-bold py-2.5 rounded-xl text-xs">พิมพ์ / PDF</button>
+                    <button type="button" id="voucher-download-btn" class="bg-purple-600 text-white font-extrabold py-2.5 rounded-xl text-xs">ดาวน์โหลดไฟล์</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 9. กติกาโอนตรง & ช่องทางสร้างรายได้ -->
+        <div id="rules-modal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-2">
+            <div class="bg-white w-full max-w-[420px] rounded-3xl p-5 space-y-3 shadow-2xl">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                    <h3 class="font-extrabold text-sm text-slate-900">⚖️ กติกา แล่นส่ง (lensong) โอนตรง 100%</h3>
+                    <button type="button" onclick="document.getElementById('rules-modal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <div class="space-y-2 text-xs text-slate-700 leading-relaxed">
+                    <div class="bg-amber-50 border border-amber-200 rounded-xl p-2.5">
+                        <b>1. โอนตรงเข้าบัญชีคนขับ 100%:</b> แล่นส่ง ไม่หักเปอร์เซ็นต์ค่าเที่ยว ผู้จ้างโอนตรงให้คนขับตามงวดที่ตกลงกัน
+                    </div>
+                    <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5">
+                        <b>2. อัตราค่าบริการเปิดดีล (หลังครบสิทธิ์ฟรี 3 ครั้ง):</b> 4 ล้อ ฿100 • 6 ล้อ ฿200 • 10 ล้อ ฿300 • เทรลเลอร์/ห้องเย็น ฿500 (เชิญเพื่อนใน LINE รับฟรีเพิ่ม +1 ครั้ง)
+                    </div>
+                    <div class="bg-purple-50 border border-purple-200 rounded-xl p-2.5">
+                        <b>3. ภาษีหัก ณ ที่จ่ายอัตโนมัติ:</b> ค่าขนส่ง <b>1%</b> • ค่าแรงคนยก <b>3%</b> • สัญญาเช่ารถ <b>5%</b> พร้อมออกใบ 50 ทวิ ทันที
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 10. ศูนย์ควบคุมหลังบ้านแอดมิน + รายได้ & ภาษีแพลตฟอร์ม -->
+        <div id="admin-modal" class="hidden fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-2">
+            <div class="bg-white w-full max-w-[420px] max-h-[90vh] overflow-y-auto rounded-3xl p-5 space-y-3 shadow-2xl">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                    <div>
+                        <span class="text-[10px] bg-slate-900 text-amber-400 px-2 py-0.5 rounded-full font-bold">LENSONG REVENUE TOWER</span>
+                        <h3 class="font-extrabold text-sm text-slate-900 mt-1">ศูนย์รายได้แอดมิน & ภาษีแพลตฟอร์ม</h3>
+                    </div>
+                    <button type="button" onclick="document.getElementById('admin-modal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+
+                <!-- กล่องสรุปรายได้แอดมิน + เกณฑ์ VAT 1.8 ล้าน -->
+                <div class="bg-slate-900 text-white rounded-2xl p-3.5 space-y-2 text-xs">
+                    <div class="flex items-center justify-between">
+                        <span class="text-slate-400">รายรับค่าบริการแพลตฟอร์มสะสม:</span>
+                        <span id="admin-gross-rev" class="text-base font-extrabold text-emerald-400">฿0</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 text-[11px] bg-slate-800/80 rounded-xl p-2">
+                        <div>
+                            <div class="text-slate-400">เกณฑ์ VAT 1.8 ล้าน/ปี</div>
+                            <div id="admin-vat-status" class="font-bold text-amber-400">0.00% (ยกเว้น VAT)</div>
+                        </div>
+                        <div>
+                            <div class="text-slate-400">ประมาณการ ภ.ง.ด.90/94</div>
+                            <div id="admin-est-pit" class="font-bold text-sky-400">฿0 (หักเหมา 60%)</div>
+                        </div>
+                    </div>
+                    <div class="text-[10px] text-slate-300">
+                        ช่องทางรายได้: ค่าเปิดดีลรถ (100–500 บ.) + งานด่วน Boost (+150 บ.) + สลิปเติมเครดิต + AdSense
+                    </div>
+                    <button type="button" onclick="exportAdminTaxCsv()" class="w-full bg-amber-400 text-slate-900 font-extrabold py-2 rounded-xl text-xs">
+                        ส่งออกรายงานรายรับ & ภาษีแอดมิน (.CSV)
+                    </button>
+                </div>
+
+                <!-- ตั้งค่าร้านค้าพร้อมเพย์ & AdSense -->
+                <form onsubmit="saveAdminSettings(event)" class="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2 text-xs">
+                    <div class="font-extrabold text-slate-800">⚙️ ตั้งค่ารับเงินพร้อมเพย์ & แบนเนอร์รายได้โฆษณา</div>
+                    <input type="text" id="adm-shop-name" placeholder="ชื่อร้านค้า/นิติบุคคล" class="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-1.5">
+                    <input type="text" id="adm-shop-promptpay" placeholder="เบอร์พร้อมเพย์รับโอน" class="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-1.5 font-mono">
+                    <input type="text" id="adm-ads-text" placeholder="ข้อความแบนเนอร์โฆษณา / AdSense" class="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-1.5">
+                    <button type="submit" class="w-full bg-slate-900 text-white font-bold py-2 rounded-xl">บันทึกการตั้งค่ารายได้</button>
+                </form>
+
+                <div class="text-xs font-extrabold text-slate-800 pt-1">รายการอนุมัติสมาชิก KYC</div>
+                <div id="admin-members-list" class="space-y-2 text-xs"></div>
+            </div>
+        </div>
+
+        <!-- 11. ตั้งค่า Supabase Cloud -->
+        <div id="cloud-config-modal" class="hidden fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-2">
+            <div class="bg-white w-full max-w-[420px] rounded-3xl p-5 space-y-3 shadow-2xl">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                    <h3 class="font-extrabold text-sm text-slate-900">เชื่อมต่อฐานข้อมูล Supabase Cloud</h3>
+                    <button type="button" onclick="document.getElementById('cloud-config-modal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <form onsubmit="handleConnectSupabase(event)" class="space-y-2.5 text-xs">
+                    <input type="url" id="sb-url-input" required placeholder="Supabase Project URL" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-mono text-[11px]">
+                    <input type="text" id="sb-key-input" required placeholder="Supabase Anon Public Key" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-mono text-[11px]">
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" onclick="disconnectSupabase()" class="bg-slate-200 text-slate-800 font-bold py-2.5 rounded-xl">ตัดการเชื่อมต่อ</button>
+                        <button type="submit" class="bg-emerald-600 text-white font-extrabold py-2.5 rounded-xl">เชื่อมต่อทันที</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let supabaseClient = null;
+        let isCloudLive = false;
+        let sbConfig = { url: '', key: '' };
+
+        let freeJobQuota = 3;
+        let carrierWallet = 0;
+        let adminRevenue = 1850;
+        let adminRevenueLogs = [
+            { id: 'LS-REV-01', jobId: 'LS-2600', type: 'ค่าเปิดดีล 6 ล้อ', fee: 200, date: '2026-11-29' },
+            { id: 'LS-REV-02', jobId: 'LS-2599', type: 'ค่าเปิดดีล เทรลเลอร์', fee: 500, date: '2026-11-28' },
+            { id: 'LS-REV-03', jobId: 'LS-2598', type: 'ปักหมุดงานด่วน Boost', fee: 150, date: '2026-11-28' }
+        ];
+        let currentMember = null;
+        let registeredMembers = [];
+        let pendingActionAfterTaxKyc = null;
+        let activeChatJobId = null;
+        let activeBidJobId = null;
+        let selectedTopupAmount = 200;
+        let topupSlipDataUrl = '';
+        let bellAlertEnabled = true;
+        let toastTimer = null;
+        let activeTimers = {};
+
+        let shopConfig = {
+            name: 'หจก. แล่นส่ง โลจิสติกส์ (lensong)',
+            promptpay: '089-999-8888',
+            adsText: 'ประกันภัยสินค้าขนส่ง แล่นส่ง แคร์ คุ้มครองสูงสุด 1 ล้านบาท'
+        };
+
+        const provinceDistanceMap = {
+            'สกลนคร-ชลบุรี': 685,
+            'สกลนคร-กรุงเทพมหานคร': 645,
+            'สกลนคร-ระยอง': 730,
+            'สกลนคร-นครราชสีมา': 390,
+            'สกลนคร-ขอนแก่น': 205,
+            'สกลนคร-อุดรธานี': 160,
+            'อุดรธานี-ชลบุรี': 610,
+            'อุดรธานี-กรุงเทพมหานคร': 565,
+            'อุดรธานี-เวียงจันทน์ (สปป.ลาว)': 85,
+            'หนองคาย-เวียงจันทน์ (สปป.ลาว)': 25,
+            'ขอนแก่น-กรุงเทพมหานคร': 445,
+            'ขอนแก่น-ชลบุรี': 490,
+            'นครราชสีมา-ชลบุรี': 285,
+            'นครราชสีมา-กรุงเทพมหานคร': 260,
+            'กรุงเทพมหานคร-ชลบุรี': 85,
+            'กรุงเทพมหานคร-ระยอง': 180
+        };
+
+        let savedWarehouses = [
+            { name: 'คลังสินค้าสกลนคร → ชลบุรี', origin: 'สกลนคร', dest: 'ชลบุรี', cargo: 'สินค้าเกษตรแปรรูป 6 ตัน' },
+            { name: 'คลังอุดรธานี → เวียงจันทน์ (สปป.ลาว)', origin: 'อุดรธานี', dest: 'เวียงจันทน์ (สปป.ลาว)', cargo: 'วัสดุก่อสร้าง 12 ตัน' }
+        ];
+
+        let blacklistRecords = [
+            { id: 'BL-01', target: 'บจก. เอบีซี เทรดดิ้งปลอม (ตัวอย่าง)', issue: 'ค้างชำระค่าขนส่งเกินกำหนด', detail: 'ระบบระงับบัญชีผู้จ้างชั่วคราวจนกว่าจะเคลียร์ยอด', status: 'SUSPENDED' }
+        ];
+
+        let jobs = [
+            {
+                id: 'LS-2601',
+                contractType: 'SPOT_ONEWAY',
+                payerEntity: 'CORP',
+                origin: 'สกลนคร',
+                dest: 'ชลบุรี',
+                multiDrop: '',
+                date: '2026-11-30',
+                time: '08:00',
+                truckType: '6 ล้อตู้ทึบ/คอก',
+                cargo: 'สินค้าเกษตรแปรรูป 6 ตัน',
+                freightFee: 12500,
+                benchmarkFee: 12500,
+                laborFee: 500,
+                extraFee: 0,
+                isUrgentBoost: true,
+                paymentTerm: 'ลงเสร็จโอน (COD)',
+                shipperPhone: '089-123-4567',
+                status: 'OPEN',
+                driverName: '',
+                driverPlate: '',
+                trackingStage: 0,
+                unloadingTransferConfirmed: false,
+                detentionSeconds: 0,
+                detentionRunning: false,
+                counterOffers: [],
+                evidence: {},
+                driverRating: 0,
+                chats: [{ sender: 'ระบบ แล่นส่ง (lensong)', text: 'เปิดห้องแชทประสานงานใบงาน LS-2601 เรียบร้อยแล้ว', time: '08:00' }]
+            },
+            {
+                id: 'LS-2602',
+                contractType: 'SPOT_ROUNDTRIP',
+                payerEntity: 'CORP',
+                origin: 'อุดรธานี',
+                dest: 'เวียงจันทน์ (สปป.ลาว)',
+                multiDrop: 'ผ่านด่านหนองคาย',
+                date: '2026-12-01',
+                time: '09:30',
+                truckType: '10 ล้อพื้นเรียบ/คอก',
+                cargo: 'อุปกรณ์โรงงาน 12 ตัน',
+                freightFee: 18500,
+                benchmarkFee: 18500,
+                laborFee: 1000,
+                extraFee: 0,
+                isUrgentBoost: false,
+                paymentTerm: 'โอน 100% ก่อนออกรถ',
+                shipperPhone: '081-987-6543',
+                status: 'OPEN',
+                driverName: '',
+                driverPlate: '',
+                trackingStage: 0,
+                unloadingTransferConfirmed: false,
+                detentionSeconds: 0,
+                detentionRunning: false,
+                counterOffers: [],
+                evidence: {},
+                driverRating: 0,
+                chats: [{ sender: 'ระบบ แล่นส่ง (lensong)', text: 'ใบงานข้ามพรมแดน LS-2602 พร้อมวิ่งผ่านด่านหนองคาย', time: '09:00' }]
+            }
+        ];
+
+        let fleetTrucks = [
+            { id: 'TRK-01', plate: '70-4589 สกลนคร', kind: '6 ล้อตู้ทึบ/คอก', location: 'สกลนคร', status: 'READY' },
+            { id: 'TRK-02', plate: '71-1120 อุดรธานี', kind: '10 ล้อพื้นเรียบ/คอก', location: 'อุดรธานี', status: 'READY' }
+        ];
+
+        function getPlatformServiceFeeByTruck(truckType) {
+            const t = truckType || '';
+            if (t.includes('4 ล้อ')) return 100;
+            if (t.includes('6 ล้อ')) return 200;
+            if (t.includes('10 ล้อ')) return 300;
+            if (t.includes('เทรลเลอร์') || t.includes('หัวลาก') || t.includes('ห้องเย็น')) return 500;
+            return 200;
+        }
+
+        function playNotificationBell() {
+            if (!bellAlertEnabled) return;
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                const ctx = new AudioCtx();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(880, ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(1320, ctx.currentTime + 0.14);
+                gain.gain.setValueAtTime(0.18, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.45);
+            } catch (e) {}
+        }
+
+        function toggleBellNotification() {
+            bellAlertEnabled = !bellAlertEnabled;
+            const icon = document.getElementById('bell-alert-icon');
+            const btn = document.getElementById('bell-alert-btn');
+            if (bellAlertEnabled) {
+                icon.className = 'fa-solid fa-bell';
+                btn.className = 'w-8 h-8 rounded-xl bg-slate-800 text-emerald-400 border border-slate-700 flex items-center justify-center text-xs';
+                playNotificationBell();
+                showToast('เปิดเสียงกระดิ่งแจ้งเตือนแล้ว', 'แจ้งเตือนทันทีเมื่อมีงานใหม่เข้าในระบบ แล่นส่ง');
+            } else {
+                icon.className = 'fa-solid fa-bell-slash';
+                btn.className = 'w-8 h-8 rounded-xl bg-slate-800 text-slate-500 border border-slate-700 flex items-center justify-center text-xs';
+                showToast('ปิดเสียงกระดิ่งชั่วคราวแล้ว', 'กดไอคอนกระดิ่งอีกครั้งเพื่อเปิดเสียง');
+            }
+        }
+
+        function switchRoleView(viewName) {
+            ['shipper', 'carrier', 'fleet', 'tax'].forEach(v => {
+                const el = document.getElementById(`view-${v}`);
+                const nav = document.getElementById(`nav-${v}`);
+                if (el) el.classList.toggle('hidden', v !== viewName);
+                if (nav) {
+                    nav.className = v === viewName
+                        ? 'flex flex-col items-center justify-center py-0.5 text-amber-600 font-bold'
+                        : 'flex flex-col items-center justify-center py-0.5 text-slate-400 font-medium';
+                }
+            });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function showToast(title, msg, type = 'success') {
+            const box = document.getElementById('toast-box');
+            const icon = document.getElementById('toast-icon');
+            document.getElementById('toast-title').textContent = title;
+            document.getElementById('toast-msg').textContent = msg;
+            if (icon) {
+                icon.className = type === 'error'
+                    ? 'fa-solid fa-triangle-exclamation text-amber-400 text-base mt-0.5 shrink-0'
+                    : 'fa-solid fa-circle-check text-emerald-400 text-base mt-0.5 shrink-0';
+            }
+            box.classList.remove('hidden');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => box.classList.add('hidden'), 3400);
+        }
+
+        function getThaiDateTimeNow() {
+            const now = new Date();
+            const d = String(now.getDate()).padStart(2, '0');
+            const m = String(now.getMonth() + 1).padStart(2, '0');
+            const y = now.getFullYear() + 543;
+            const hh = String(now.getHours()).padStart(2, '0');
+            const mm = String(now.getMinutes()).padStart(2, '0');
+            return `${d}/${m}/${y} ${hh}:${mm} น.`;
+        }
+
+        function toggleWarehouseMenu() {
+            const menu = document.getElementById('warehouse-custom-menu');
+            menu.innerHTML = savedWarehouses.map((w, idx) => `
+                <button type="button" onclick="selectSavedWarehouse(${idx})" class="w-full text-left px-3 py-2 text-xs hover:bg-slate-50">${w.name}</button>
+            `).join('');
+            menu.classList.toggle('hidden');
+        }
+
+        function selectSavedWarehouse(idx) {
+            const w = savedWarehouses[idx];
+            if (!w) return;
+            document.getElementById('warehouse-custom-input').value = w.name;
+            document.getElementById('job-origin').value = w.origin;
+            document.getElementById('job-dest').value = w.dest;
+            document.getElementById('job-cargo').value = w.cargo;
+            document.getElementById('warehouse-custom-menu').classList.add('hidden');
+            calculateSmartFreightRate();
+        }
+
+        function saveCurrentWarehouse() {
+            const name = document.getElementById('warehouse-custom-input').value.trim();
+            const origin = document.getElementById('job-origin').value;
+            const dest = document.getElementById('job-dest').value;
+            const cargo = document.getElementById('job-cargo').value || 'สินค้าทั่วไป';
+            savedWarehouses.unshift({ name: name || `${origin} → ${dest}`, origin, dest, cargo });
+            saveLocalState();
+            showToast('บันทึกคลังสินค้าประจำแล้ว', name || `${origin} → ${dest}`);
+        }
+
+        function getRouteDistanceKm(origin, dest) {
+            if (!origin || !dest || origin === dest) return 45;
+            return provinceDistanceMap[`${origin}-${dest}`] || provinceDistanceMap[`${dest}-${origin}`] || 420;
+        }
+
+        function getRecommendedFreightRate(origin, dest, truckType, contractType) {
+            const km = getRouteDistanceKm(origin, dest);
+            let ratePerKm = 18.2;
+            let minBase = 2500;
+            if (truckType.includes('4 ล้อ')) { ratePerKm = 11.5; minBase = 1500; }
+            else if (truckType.includes('10 ล้อ')) { ratePerKm = 24.5; minBase = 3800; }
+            else if (truckType.includes('เทรลเลอร์') || truckType.includes('หัวลาก')) { ratePerKm = 32.0; minBase = 5500; }
+            else if (truckType.includes('ห้องเย็น')) { ratePerKm = 34.0; minBase = 5800; }
+
+            let recommended = Math.max(minBase, Math.round((km * ratePerKm) / 100) * 100);
+            if (dest.includes('ลาว')) recommended += 3500;
+            if (contractType === 'LTL_SHARED') recommended = Math.round((recommended * 0.45) / 100) * 100;
+            if (contractType === 'SPOT_ROUNDTRIP') recommended = Math.round((recommended * 1.75) / 100) * 100;
+            if (contractType === 'LEASE_DAILY') recommended = truckType.includes('4 ล้อ') ? 3200 : truckType.includes('6 ล้อ') ? 4500 : 6500;
+            if (contractType === 'LEASE_MONTHLY') recommended = truckType.includes('4 ล้อ') ? 48000 : truckType.includes('6 ล้อ') ? 68000 : 95000;
+            if (contractType === 'LEASE_YEARLY') recommended = truckType.includes('4 ล้อ') ? 550000 : truckType.includes('6 ล้อ') ? 780000 : 1100000;
+            return { km, recommended };
+        }
+
+        function calculateSmartFreightRate() {
+            const cType = document.getElementById('job-contract-type').value;
+            const truck = document.getElementById('job-truck-type').value;
+            const origin = document.getElementById('job-origin').value;
+            const dest = document.getElementById('job-dest').value;
+            const { km, recommended } = getRecommendedFreightRate(origin, dest, truck, cType);
+
+            document.getElementById('smart-route-distance-badge').textContent = `ระยะทาง ~${km} กม.`;
+            document.getElementById('smart-benchmark-badge').textContent = `ราคากลางแนะนำ ฿${recommended.toLocaleString()}`;
+            document.getElementById('job-freight-fee').value = recommended;
+            updateTaxPreview();
+        }
+
+        function updateTaxPreview() {
+            const isCorp = document.getElementById('job-payer-entity').value === 'CORP';
+            const cType = document.getElementById('job-contract-type').value;
+            const truck = document.getElementById('job-truck-type').value;
+            const origin = document.getElementById('job-origin').value;
+            const dest = document.getElementById('job-dest').value;
+            const { km, recommended } = getRecommendedFreightRate(origin, dest, truck, cType);
+
+            document.getElementById('smart-route-distance-badge').textContent = `ระยะทาง ~${km} กม.`;
+            document.getElementById('smart-benchmark-badge').textContent = `ราคากลางแนะนำ ฿${recommended.toLocaleString()}`;
+
+            const isLease = cType.startsWith('LEASE_');
+            const freight = Number(document.getElementById('job-freight-fee').value || 0);
+            const labor = Number(document.getElementById('job-labor-fee').value || 0);
+            const extra = Number(document.getElementById('job-extra-fee').value || 0);
+
+            const warnBox = document.getElementById('low-rate-warning-box');
+            const minViable = Math.round(recommended * 0.85);
+            if (freight > 0 && freight < minViable) {
+                warnBox.classList.remove('hidden');
+                warnBox.innerHTML = `⚠️ <b>ราคาต่ำกว่าต้นทุนรถวิ่งไม่ได้!</b> (ราคากลางเส้นทางนี้อยู่ที่ <b>฿${recommended.toLocaleString()}</b>) หากตั้งต่ำกว่า <b>฿${minViable.toLocaleString()}</b> รถอาจไม่กดรับงาน หรือคนขับจะส่งราคาต่อรองกลับมา`;
+            } else {
+                warnBox.classList.add('hidden');
+            }
+
+            const whtMain = isCorp ? Math.round(freight * (isLease ? 0.05 : 0.01)) : 0;
+            const whtLabor = isCorp ? Math.round(labor * 0.03) : 0;
+            const net = (freight + labor + extra) - whtMain - whtLabor;
+            document.getElementById('tax-preview-text').innerHTML = isCorp
+                ? `หักภาษี ${isLease ? '5%' : '1%'}: <b>฿${whtMain.toLocaleString()}</b> • หัก 3%: <b>฿${whtLabor}</b> • โอนสุทธิ: <b class="text-emerald-700">฿${net.toLocaleString()}</b>`
+                : `บุคคลธรรมดาไม่หัก ณ ที่จ่าย • ยอดโอนเต็ม 100%: <b class="text-emerald-700">฿${net.toLocaleString()}</b>`;
+        }
+
+        function findAutoMatchedTruck(job) {
+            if (!job || job.status !== 'OPEN') return null;
+            return fleetTrucks.find(t => t.status === 'READY' && t.kind === job.truckType && t.location === job.origin)
+                || fleetTrucks.find(t => t.status === 'READY' && t.kind === job.truckType)
+                || null;
+        }
+
+        function confirmAutoMatchedTruck(jobId, truckId) {
+            const job = jobs.find(j => j.id === jobId);
+            const truck = fleetTrucks.find(t => t.id === truckId);
+            if (!job || !truck) return;
+            job.status = 'ACCEPTED';
+            job.driverName = `จับคู่อัตโนมัติ (${truck.plate})`;
+            job.driverPlate = truck.plate;
+            truck.status = 'BUSY';
+            saveLocalState();
+            renderAll();
+            showToast('จับคู่รถอัตโนมัติสำเร็จ!', `ล็อกคิวรถ ${truck.plate} ให้ใบงาน ${job.id}`);
+        }
+
+        function confirmUnloadingTransferByShipper(jobId) {
+            const job = jobs.find(j => j.id === jobId);
+            if (!job) return;
+            job.unloadingTransferConfirmed = true;
+            job.unloadingTransferTime = getThaiDateTimeNow();
+            saveLocalState();
+            renderAll();
+            showToast('ยืนยันโอนเงินลงเสร็จเรียบร้อย!', `แจ้งคนขับใบงาน ${job.id} เพื่อปิดงานและส่งมอบใบรับของแล้ว`);
+        }
+
+        function ensureTaxKycReady(roleNeeded, callback) {
+            if (!currentMember) {
+                pendingActionAfterTaxKyc = { roleNeeded, callback };
+                openAuthModal();
+                showToast('กรุณาเข้าสู่ระบบก่อน', 'กดสมัครด่วนด้วย LINE รับสิทธิ์ฟรี 3 ครั้ง', 'error');
+                return false;
+            }
+            if (!currentMember.taxVerified) {
+                pendingActionAfterTaxKyc = { roleNeeded, callback };
+                openTaxKycModal(roleNeeded);
+                showToast('ยืนยันหลักฐานภาษีครั้งเดียว', 'กรอกเลข 13 หลักและแนบบัตรประชาชนก่อนดำเนินการ', 'error');
+                return false;
+            }
+            return true;
+        }
+
+        function handleCreateJob(e) {
+            e.preventDefault();
+            if (!ensureTaxKycReady('SHIPPER', () => executeCreateJob())) return;
+            executeCreateJob();
+        }
+
+        function executeCreateJob() {
+            const cType = document.getElementById('job-contract-type').value;
+            const truck = document.getElementById('job-truck-type').value;
+            const origin = document.getElementById('job-origin').value;
+            const dest = document.getElementById('job-dest').value;
+            const isUrgentBoost = document.getElementById('job-urgent-boost')?.checked || false;
+            const { recommended } = getRecommendedFreightRate(origin, dest, truck, cType);
+
+            const jobId = 'LS-' + Math.floor(2603 + Math.random() * 7000);
+            if (isUrgentBoost) {
+                adminRevenue += 150;
+                adminRevenueLogs.unshift({
+                    id: 'LS-REV-' + Date.now(),
+                    jobId,
+                    type: 'ปักหมุดงานด่วน Boost',
+                    fee: 150,
+                    date: new Date().toISOString().split('T')[0]
+                });
+            }
+
+            const newJob = {
+                id: jobId,
+                contractType: cType,
+                payerEntity: document.getElementById('job-payer-entity').value,
+                origin,
+                dest,
+                multiDrop: document.getElementById('job-multidrop')?.value.trim() || '',
+                date: document.getElementById('job-date').value,
+                time: document.getElementById('job-time').value,
+                truckType: truck,
+                cargo: document.getElementById('job-cargo').value,
+                freightFee: Number(document.getElementById('job-freight-fee').value || 0),
+                benchmarkFee: recommended,
+                laborFee: Number(document.getElementById('job-labor-fee').value || 0),
+                extraFee: Number(document.getElementById('job-extra-fee').value || 0),
+                isUrgentBoost,
+                paymentTerm: document.getElementById('job-payment-term').value,
+                shipperPhone: document.getElementById('job-phone').value,
+                status: 'OPEN',
+                driverName: '',
+                driverPlate: '',
+                trackingStage: 0,
+                unloadingTransferConfirmed: false,
+                detentionSeconds: 0,
+                detentionRunning: false,
+                counterOffers: [],
+                evidence: {},
+                driverRating: 0,
+                chats: [{ sender: 'ระบบ แล่นส่ง (lensong)', text: 'เปิดห้องแชทประสานงานเรียบร้อยแล้ว', time: 'เมื่อสักครู่' }]
+            };
+            jobs.unshift(newJob);
+            playNotificationBell();
+            saveLocalState();
+            renderAll();
+            showToast(
+                isUrgentBoost ? '🚀 โพสต์งานด่วนพิเศษสำเร็จ!' : 'โพสต์ใบงาน แล่นส่ง สำเร็จ!',
+                `รหัส ${newJob.id} (${newJob.origin} ➔ ${newJob.dest})`
+            );
+        }
+
+        function shareJobCardToLine(jobId) {
+            const job = jobs.find(j => j.id === jobId);
+            if (!job) return;
+            const total = job.freightFee + job.laborFee + Number(job.extraFee || 0);
+            const baseUrl = window.location.href.split('?')[0];
+            const text = [
+                `🚛 ด่วน! หารถบรรทุกโอนตรง 100% ผ่านแอป แล่นส่ง (lensong) รหัส ${job.id}`,
+                `📍 เส้นทาง: ${job.origin} ➔ ${job.dest}`,
+                `🚚 ประเภทรถ: ${job.truckType} | สินค้า: ${job.cargo}`,
+                `📅 นัดขึ้นของ: ${job.date} เวลา ${job.time} น.`,
+                `💰 ค่าเที่ยวโอนตรง: ฿${total.toLocaleString()} (${job.paymentTerm})`,
+                `👉 กดรับงานฟรี 3 ครั้งแรก: ${baseUrl}`
+            ].join('\n');
+            window.open(`https://line.me/R/msg/text/?${encodeURIComponent(text)}`, '_blank');
+            showToast('เปิดหน้าต่างแชร์ใบงานเข้า LINE แล้ว', `พร้อมส่งสรุปงาน ${job.id} เข้ากลุ่มรถบรรทุก`);
+        }
+
+        function openCounterOfferModal(jobId) {
+            const job = jobs.find(j => j.id === jobId);
+            if (!job) return;
+            activeBidJobId = jobId;
+            const benchmark = job.benchmarkFee || getRecommendedFreightRate(job.origin, job.dest, job.truckType, job.contractType).recommended;
+            document.getElementById('bid-modal-title').textContent = `ต่อรองราคาใบงาน ${job.id} (${job.origin} ➔ ${job.dest})`;
+            document.getElementById('bid-shipper-price').textContent = `฿${job.freightFee.toLocaleString()}`;
+            document.getElementById('bid-benchmark-price').textContent = `฿${benchmark.toLocaleString()}`;
+            document.getElementById('bid-offer-amount').value = Math.max(job.freightFee, benchmark);
+            document.getElementById('bid-offer-reason').value = '';
+            document.getElementById('counter-offer-modal').classList.remove('hidden');
+        }
+
+        function submitCounterOffer(e) {
+            e.preventDefault();
+            const job = jobs.find(j => j.id === activeBidJobId);
+            if (!job) return;
+            const offerAmount = Number(document.getElementById('bid-offer-amount').value || 0);
+            const reason = document.getElementById('bid-offer-reason').value.trim();
+
+            job.counterOffers = job.counterOffers || [];
+            job.counterOffers.unshift({
+                id: 'BID-' + Date.now(),
+                driverName: currentMember ? currentMember.name : 'คนขับรถร่วม แล่นส่ง',
+                driverPlate: (currentMember && currentMember.truckPlate) ? currentMember.truckPlate : (fleetTrucks[0]?.plate || '70-4589 สกลนคร'),
+                offerAmount,
+                reason,
+                time: getThaiDateTimeNow()
+            });
+            document.getElementById('counter-offer-modal').classList.add('hidden');
+            saveLocalState();
+            renderAll();
+            showToast('ส่งราคาต่อรองสำเร็จ!', `เสนอราคา ฿${offerAmount.toLocaleString()} ให้ผู้จ้างพิจารณาแล้ว`);
+        }
+
+        function acceptCounterOfferByShipper(jobId, bidId) {
+            const job = jobs.find(j => j.id === jobId);
+            if (!job || !job.counterOffers) return;
+            const bid = job.counterOffers.find(b => b.id === bidId);
+            if (!bid) return;
+
+            job.freightFee = bid.offerAmount;
+            job.status = 'ACCEPTED';
+            job.driverName = bid.driverName;
+            job.driverPlate = bid.driverPlate;
+            job.trackingStage = 0;
+
+            saveLocalState();
+            renderAll();
+            showToast('ตกลงราคาต่อรอง & ปิดดีลสำเร็จ!', `ยืนยันราคา ฿${bid.offerAmount.toLocaleString()} กับรถ ${bid.driverPlate}`);
+        }
+
+        function acceptJob(jobId) {
+            if (!ensureTaxKycReady('DRIVER', () => executeAcceptJob(jobId))) return;
+            executeAcceptJob(jobId);
+        }
+
+        function executeAcceptJob(jobId) {
+            const job = jobs.find(j => j.id === jobId);
+            if (!job || job.status !== 'OPEN') return;
+
+            const serviceFee = getPlatformServiceFeeByTruck(job.truckType);
+
+            if (freeJobQuota > 0) {
+                freeJobQuota -= 1;
+                if (currentMember) currentMember.freeJobQuota = freeJobQuota;
+            } else if (carrierWallet >= serviceFee) {
+                carrierWallet -= serviceFee;
+                adminRevenue += serviceFee;
+                adminRevenueLogs.unshift({
+                    id: 'LS-REV-' + Date.now(),
+                    jobId: job.id,
+                    type: `ค่าเปิดดีล ${job.truckType}`,
+                    fee: serviceFee,
+                    date: new Date().toISOString().split('T')[0]
+                });
+            } else {
+                showToast(`เครดิตไม่พอ (ค่าบริการ ${job.truckType} ฿${serviceFee})`, 'เชิญเพื่อนใน LINE รับฟรี +1 ครั้ง หรือเติมเครดิต', 'error');
+                openTopupModal();
+                return;
+            }
+
+            job.status = 'ACCEPTED';
+            job.driverName = currentMember ? currentMember.name : 'คนขับรถร่วม แล่นส่ง';
+            job.driverPlate = (currentMember && currentMember.truckPlate) ? currentMember.truckPlate : (fleetTrucks[0]?.plate || '70-4589 สกลนคร');
+            job.trackingStage = 0;
+
+            const truck = fleetTrucks.find(t => t.status === 'READY' && t.kind === job.truckType) || fleetTrucks[0];
+            if (truck) truck.status = 'BUSY';
+
+            playNotificationBell();
+            saveLocalState();
+            renderAll();
+            showToast('รับงานสำเร็จ!', `ปลดล็อกเบอร์ผู้จ้าง: ${job.shipperPhone}`);
+        }
+
+        function toggleDetentionTimer(jobId) {
+            const job = jobs.find(j => j.id === jobId);
+            if (!job) return;
+            job.detentionRunning = !job.detentionRunning;
+            if (job.detentionRunning) {
+                if (activeTimers[jobId]) clearInterval(activeTimers[jobId]);
+                activeTimers[jobId] = setInterval(() => {
+                    job.detentionSeconds = (job.detentionSeconds || 0) + 1;
+                    const el = document.getElementById(`detention-clock-${jobId}`);
+                    if (el) el.textContent = formatDetentionTime(job.detentionSeconds);
+                }, 1000);
+                showToast('เริ่มจับเวลารอขึ้น-ลงสินค้าแล้ว', 'หากรอเกิน 3 ชม. คิดค่าเสียเวลา 300 บ./ชม.');
+            } else {
+                clearInterval(activeTimers[jobId]);
+                saveLocalState();
+                showToast('หยุดจับเวลารอคิวแล้ว', `เวลารอสะสม ${formatDetentionTime(job.detentionSeconds)}`);
+            }
+            renderAll();
+        }
+
+        function formatDetentionTime(sec) {
+            const s = sec || 0;
+            const hh = String(Math.floor(s / 3600)).padStart(2, '0');
+            const mm = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+            const ss = String(s % 60).padStart(2, '0');
+            const extraHours = Math.max(0, Math.floor((s - 10800) / 3600));
+            return `${hh}:${mm}:${ss} (ค่าเสียเวลา ฿${extraHours * 300})`;
+        }
+
+        function uploadJobEvidence(jobId, evidenceType, input) {
+            const job = jobs.find(j => j.id === jobId);
+            const file = input.files && input.files[0];
+            if (!job || !file) return;
+            const reader = new FileReader();
+            reader.onload = e => {
+                job.evidence = job.evidence || {};
+                job.evidence[evidenceType] = { image: e.target.result, uploadedAt: getThaiDateTimeNow() };
+                saveLocalState();
+                renderAll();
+                showToast('อัปโหลดหลักฐานสำเร็จ!', `ผูกหลักฐานเข้ากับใบงาน ${job.id} แล้ว`);
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function rateJobDriver(jobId, stars) {
+            const job = jobs.find(j => j.id === jobId);
+            if (!job) return;
+            job.driverRating = stars;
+            saveLocalState();
+            renderAll();
+            showToast(`ให้คะแนน ${stars} ดาวสำเร็จ!`, 'บันทึกคะแนนประเมินคนขับในระบบ แล่นส่ง แล้ว');
+        }
+
+        function advanceJobTracking(jobId, nextStage) {
+            const job = jobs.find(j => j.id === jobId);
+            if (!job) return;
+            const stamp = getThaiDateTimeNow();
+            job.trackingStage = nextStage;
+
+            if (nextStage === 1) job.timestamps.loadingStart = stamp;
+            if (nextStage === 2) job.timestamps.loadingEnd = stamp;
+            if (nextStage === 3) job.timestamps.inTransit = stamp;
+            if (nextStage === 4) job.timestamps.unloadingStart = stamp;
+            if (nextStage === 5) {
+                job.timestamps.unloadingEnd = stamp;
+                job.detentionRunning = false;
+                const truck = fleetTrucks.find(t => t.plate === job.driverPlate) || fleetTrucks[0];
+                if (truck) {
+                    truck.status = 'READY';
+                    truck.location = job.dest;
+                }
+            }
+            saveLocalState();
+            renderAll();
+            showToast('บันทึกเวลาเดินรถสำเร็จ', `ขั้นที่ ${nextStage}: ${stamp}`);
+        }
+
+        function renderTrackingTimeline(job, isCarrier) {
+            const t = job.timestamps || {};
+            const s = job.trackingStage || 0;
+            const isCodOnUnload = (job.paymentTerm || '').includes('ลงเสร็จโอน');
+            const nextActions = {
+                0: { step: 1, label: '1. กดเช็กอินเริ่มขึ้นสินค้า', color: 'bg-amber-400 text-slate-900' },
+                1: { step: 2, label: '2. กดยืนยันขึ้นสินค้าเสร็จ', color: 'bg-blue-600 text-white' },
+                2: { step: 3, label: '3. กดเริ่มออกเดินทาง', color: 'bg-indigo-600 text-white' },
+                3: { step: 4, label: '4. กดถึงจุดหมายเริ่มลงสินค้า', color: 'bg-purple-600 text-white' },
+                4: { step: 5, label: '5. กดลงเสร็จ ➔ รอ/รับโอนปิดยอด & รถว่าง', color: 'bg-emerald-600 text-white' }
+            };
+            const btnCfg = nextActions[s];
+
+            return `
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1.5 text-[11px]">
+                    <div class="flex items-center justify-between font-bold text-slate-800">
+                        <span>⏱️ เวลาเดินรถ 5 ขั้นตอน</span>
+                        ${s === 5
+                            ? '<span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full text-[10px]">🟢 รถว่างพร้อมรับงานต่อ</span>'
+                            : '<span class="bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full text-[10px]">กำลังดำเนินการ</span>'
+                        }
+                    </div>
+                    <div class="space-y-1 text-slate-600">
+                        <div>1. ขึ้นสินค้า: <b class="text-slate-900">${t.loadingStart || '-'}</b></div>
+                        <div>2. ขึ้นเสร็จ: <b class="text-slate-900">${t.loadingEnd || '-'}</b></div>
+                        <div>3. กำลังเดินทาง: <b class="text-slate-900">${t.inTransit || '-'}</b></div>
+                        <div>4. ลงสินค้า: <b class="text-slate-900">${t.unloadingStart || '-'}</b></div>
+                        <div>5. ลงเสร็จ: <b class="${s === 5 ? 'text-emerald-700' : 'text-slate-900'}">${t.unloadingEnd ? t.unloadingEnd + ' (🟢 รถว่างพร้อมรับงานต่อ)' : '-'}</b></div>
+                    </div>
+
+                    ${isCodOnUnload && s >= 4 ? `
+                        <div class="pt-1.5 border-t border-slate-200 flex items-center justify-between gap-2">
+                            ${job.unloadingTransferConfirmed
+                                ? `<span class="text-[10px] font-bold text-emerald-700">✅ ผู้จ้างยืนยันโอนเงินลงเสร็จแล้ว (${job.unloadingTransferTime || 'เรียบร้อย'})</span>`
+                                : !isCarrier
+                                ? `<button type="button" onclick="confirmUnloadingTransferByShipper('${job.id}')" class="w-full bg-emerald-600 text-white font-extrabold py-2 rounded-xl text-xs">💸 กดยืนยันโอนเงินลงเสร็จให้คนขับ</button>`
+                                : `<span class="text-[10px] font-bold text-amber-700">⏳ รอผู้จ้างกดยืนยันโอนเงินหลังลงเสร็จ</span>`
+                            }
+                        </div>
+                    ` : ''}
+
+                    ${isCarrier && btnCfg ? `
+                        <button type="button" onclick="advanceJobTracking('${job.id}', ${btnCfg.step})" class="w-full ${btnCfg.color} font-extrabold py-2.5 rounded-xl text-xs shadow-sm mt-1">
+                            ${btnCfg.label}
+                        </button>
+                    ` : ''}
+                </div>
+            `;
+        }
+
+        function openJobRouteOnMap(jobId) {
+            switchRoleView('fleet');
+            const sel = document.getElementById('map-job-selector');
+            if (sel) sel.value = jobId;
+            renderLiveRouteMap();
+        }
+
+        function renderLiveRouteMap() {
+            const sel = document.getElementById('map-job-selector');
+            const canvas = document.getElementById('live-route-map-canvas');
+            if (!sel || !canvas) return;
+            const prev = sel.value;
+            sel.innerHTML = jobs.map(j => `<option value="${j.id}">${j.id}: ${j.origin}➔${j.dest}</option>`).join('');
+            if (prev && jobs.some(j => j.id === prev)) sel.value = prev;
+
+            const job = jobs.find(j => j.id === sel.value) || jobs[0];
+            if (!job) return;
+            const stage = job.trackingStage || 0;
+            const stageLabels = [
+                'รอเช็กอินต้นทาง',
+                'กำลังขึ้นสินค้า',
+                'ขึ้นสินค้าเสร็จแล้ว',
+                'กำลังเดินทางบนเส้นทาง',
+                'ถึงปลายทางกำลังลงของ',
+                'ส่งมอบเสร็จสิ้น'
+            ];
+            const gmapsEmbedUrl = `https://maps.google.com/maps?saddr=${encodeURIComponent(job.origin)}&daddr=${encodeURIComponent(job.dest)}&hl=th&output=embed`;
+
+            canvas.innerHTML = `
+                <div class="relative w-full h-64 bg-slate-200">
+                    <iframe
+                        src="${gmapsEmbedUrl}"
+                        class="w-full h-full border-0"
+                        loading="lazy"
+                        referrerpolicy="no-referrer-when-downgrade"
+                        title="Google Maps เส้นทาง ${job.origin} ไป ${job.dest}">
+                    </iframe>
+                    <div class="absolute top-2 left-2 right-2 flex items-center justify-between gap-1 pointer-events-none">
+                        <span class="bg-slate-900/90 text-white text-[10px] font-bold px-2.5 py-1 rounded-full shadow">
+                            ${job.origin} ➔ ${job.dest}
+                        </span>
+                        <span class="bg-emerald-600/95 text-white text-[10px] font-bold px-2.5 py-1 rounded-full shadow">
+                            ${stageLabels[stage] || 'พร้อมเดินทาง'}
+                        </span>
+                    </div>
+                </div>
+                <div class="text-[11px] text-slate-700 flex items-center justify-between bg-white px-3 py-2.5 border-t border-slate-200">
+                    <span class="truncate">รถวิ่ง: <b>${job.driverPlate || 'รอจัดรถ'}</b></span>
+                    <span class="shrink-0 text-slate-500">${job.truckType}</span>
+                </div>
+            `;
+        }
+
+        function openExternalGoogleMaps() {
+            const sel = document.getElementById('map-job-selector');
+            const job = jobs.find(j => j.id === (sel ? sel.value : '')) || jobs[0];
+            if (!job) return;
+            window.open(`https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(job.origin)}&destination=${encodeURIComponent(job.dest)}&travelmode=driving`, '_blank');
+        }
+
+        function triggerEmergencySos() {
+            showToast('ส่งแจ้งเตือนฉุกเฉินแล้ว!', 'แจ้งพิกัดขอความช่วยเหลือไปยังแอดมินและเครือข่ายรถ แล่นส่ง ใกล้เคียงแล้ว', 'error');
+        }
+
+        function openJobChat(jobId) {
+            const job = jobs.find(j => j.id === jobId);
+            if (!job) return;
+            activeChatJobId = jobId;
+            document.getElementById('chat-modal-title').textContent = `แชท ${job.id} (${job.origin} ➔ ${job.dest})`;
+            renderChatMessages();
+            document.getElementById('job-chat-modal').classList.remove('hidden');
+        }
+
+        function renderChatMessages() {
+            const job = jobs.find(j => j.id === activeChatJobId);
+            const box = document.getElementById('chat-messages-box');
+            if (!job || !box) return;
+            box.innerHTML = (job.chats || []).map(c => `
+                <div class="bg-white border border-slate-200 rounded-2xl p-2.5">
+                    <div class="flex justify-between text-[10px] font-bold text-slate-500 mb-0.5">
+                        <span class="text-slate-900">${c.sender}</span>
+                        <span>${c.time}</span>
+                    </div>
+                    <div class="text-slate-800">${c.text}</div>
+                </div>
+            `).join('');
+            box.scrollTop = box.scrollHeight;
+        }
+
+        function sendJobChatMessage(e) {
+            e.preventDefault();
+            const job = jobs.find(j => j.id === activeChatJobId);
+            const input = document.getElementById('chat-input-text');
+            if (!job || !input.value.trim()) return;
+            let msg = input.value.trim();
+            if (job.status === 'OPEN' && /(0\d{8,9}|line|ไอดี)/i.test(msg)) {
+                msg = '[ระบบ แล่นส่ง สงวนเบอร์โทร/LINE จนกว่าจะยืนยันรับงาน]';
+                showToast('สงวนเบอร์โทรก่อนรับงาน', 'เบอร์โทรจะปลดล็อกอัตโนมัติเมื่อกดรับงาน', 'error');
+            }
+            const now = new Date();
+            const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+            job.chats.push({ sender: currentMember ? currentMember.name : 'ผู้ใช้งาน', text: msg, time: hhmm });
+            input.value = '';
+            saveLocalState();
+            renderChatMessages();
+        }
+
+        function sendGpsPinToChat() {
+            const job = jobs.find(j => j.id === activeChatJobId);
+            if (!job) return;
+            const now = new Date();
+            const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+            job.chats.push({ sender: currentMember ? currentMember.name : 'พิกัด GPS', text: `📍 ส่งหมุดพิกัด GPS: (${job.origin} ➔ ${job.dest})`, time: hhmm });
+            saveLocalState();
+            renderChatMessages();
+        }
+
+        function openAuthModal() {
+            document.getElementById('member-auth-modal').classList.remove('hidden');
+        }
+
+        function quickLineLogin(role) {
+            const roleNames = { DRIVER: 'สมชาย LINE ขนส่ง', FLEET: 'บจก. สกลนครโลจิสติกส์', SHIPPER: 'โรงงานแปรรูปอีสาน' };
+            const myRefCode = `LS-${Math.floor(1000 + Math.random() * 9000)}`;
+            freeJobQuota = 3;
+            const newMember = {
+                id: 'LINE-' + Date.now(),
+                role,
+                name: roleNames[role] || 'สมาชิก LINE แล่นส่ง',
+                phone: '',
+                taxId: '',
+                taxVerified: false,
+                freeJobQuota: 3,
+                referralCode: myRefCode,
+                referralCount: 0
+            };
+            registeredMembers.unshift(newMember);
+            currentMember = newMember;
+            saveLocalState();
+            document.getElementById('member-auth-modal').classList.add('hidden');
+            renderAll();
+            showToast('เข้าสู่ระบบด้วย LINE สำเร็จ!', 'รับสิทธิ์กดรับงานฟรี 3 ครั้งทันที');
+            if (pendingActionAfterTaxKyc) openTaxKycModal(pendingActionAfterTaxKyc.roleNeeded);
+        }
+
+        function handleMemberRegister(e) {
+            e.preventDefault();
+            const name = document.getElementById('reg-name').value.trim();
+            const phone = document.getElementById('reg-phone').value.trim();
+            const usedRef = (document.getElementById('reg-referral-code').value || '').trim().toUpperCase();
+            const myRefCode = `LS-${phone.replace(/\D/g, '').slice(-4) || Math.floor(1000 + Math.random() * 9000)}`;
+
+            freeJobQuota = 3;
+            const newMember = {
+                id: 'MEM-' + Date.now(),
+                role: 'DRIVER',
+                name,
+                phone,
+                taxId: '',
+                taxVerified: false,
+                freeJobQuota: 3,
+                referralCode: myRefCode,
+                referralCount: 0
+            };
+            if (usedRef) {
+                const refOwner = registeredMembers.find(m => m.referralCode === usedRef);
+                if (refOwner) {
+                    refOwner.freeJobQuota = (refOwner.freeJobQuota || 0) + 1;
+                    refOwner.referralCount = (refOwner.referralCount || 0) + 1;
+                }
+            }
+            registeredMembers.unshift(newMember);
+            currentMember = newMember;
+            saveLocalState();
+            document.getElementById('member-auth-modal').classList.add('hidden');
+            renderAll();
+            showToast('เปิดบัญชีสำเร็จ!', 'รับสิทธิ์กดรับงานฟรี 3 ครั้งทันที');
+            if (pendingActionAfterTaxKyc) openTaxKycModal(pendingActionAfterTaxKyc.roleNeeded);
+        }
+
+        function shareInviteToLine() {
+            const code = currentMember?.referralCode || 'LS-8899';
+            const baseUrl = window.location.href.split('?')[0];
+            const text = `🚛 ชวนใช้แอป แล่นส่ง (lensong) หางานรถบรรทุกโอนตรงไม่หัก % สมัครใหม่รับสิทธิ์กดรับงานฟรี 3 ครั้ง! กดสมัคร: ${baseUrl}?ref=${code}`;
+            freeJobQuota += 1;
+            if (currentMember) {
+                currentMember.freeJobQuota = freeJobQuota;
+                currentMember.referralCount = (currentMember.referralCount || 0) + 1;
+            }
+            saveLocalState();
+            renderAll();
+            window.open(`https://line.me/R/msg/text/?${encodeURIComponent(text)}`, '_blank');
+            showToast('รับสิทธิ์กดรับงานฟรี +1 ครั้ง!', `แชร์เชิญเพื่อนเข้า LINE แล้ว (เหลือฟรี ${freeJobQuota} ครั้ง)`);
+        }
+
+        function openTaxKycModal(roleOverride = null) {
+            if (!currentMember) {
+                openAuthModal();
+                return;
+            }
+            const role = roleOverride || currentMember.role || 'DRIVER';
+            const isShipper = role === 'SHIPPER';
+            document.getElementById('kyc-carrier-extra').classList.toggle('hidden', isShipper);
+            document.getElementById('kyc-shipper-extra').classList.toggle('hidden', !isShipper);
+            document.getElementById('kyc-fullname').value = currentMember.name || '';
+            document.getElementById('kyc-phone').value = currentMember.phone || '';
+            document.getElementById('kyc-address').value = currentMember.address || '';
+            if (currentMember.taxId) document.getElementById('kyc-tax-id').value = currentMember.taxId;
+            if (currentMember.truckPlate) document.getElementById('kyc-truck-plate').value = currentMember.truckPlate;
+            if (currentMember.bankName) document.getElementById('kyc-bank-name').value = currentMember.bankName;
+            if (currentMember.bankAcc) document.getElementById('kyc-bank-acc').value = currentMember.bankAcc;
+            if (currentMember.companyBranch) document.getElementById('kyc-company-branch').value = currentMember.companyBranch;
+            if (currentMember.defaultCargo) document.getElementById('kyc-default-cargo').value = currentMember.defaultCargo;
+            document.getElementById('tax-kyc-modal').classList.remove('hidden');
+        }
+
+        function handleUploadProfileAvatar(input) {
+            const file = input.files && input.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = e => {
+                const dataUrl = e.target.result;
+                if (!currentMember) {
+                    currentMember = {
+                        id: 'USER-' + Date.now(),
+                        role: 'DRIVER',
+                        name: 'ผู้ใช้งาน แล่นส่ง',
+                        phone: '',
+                        taxId: '',
+                        taxVerified: false,
+                        freeJobQuota: freeJobQuota,
+                        referralCode: 'LS-8899',
+                        referralCount: 0,
+                        docs: {}
+                    };
+                }
+                currentMember.avatarUrl = dataUrl;
+                saveLocalState();
+                renderAll();
+                showToast('อัปเดตรูปโปรไฟล์เรียบร้อย!', 'บันทึกรูปภาพโปรไฟล์ของคุณแล้ว');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function switchMemberRole(newRole) {
+            if (!currentMember) {
+                openAuthModal();
+                return;
+            }
+            currentMember.role = newRole;
+            saveLocalState();
+            renderAll();
+            showToast(
+                newRole === 'SHIPPER' ? 'สลับเป็นโหมดผู้จ้างงานแล้ว' : 'สลับเป็นโหมดผู้รับจ้าง / คนขับแล้ว',
+                'หน้าโปรไฟล์และข้อมูลสำคัญถูกปรับตามบทบาทของคุณ'
+            );
+        }
+
+        function previewKycImage(input, previewId, docKey = null) {
+            const file = input.files && input.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = e => {
+                const tempImg = new Image();
+                tempImg.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = tempImg.width;
+                    canvas.height = tempImg.height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(tempImg, 0, 0);
+
+                    const fontSize = Math.max(16, Math.round(canvas.width / 22));
+                    ctx.save();
+                    ctx.translate(canvas.width / 2, canvas.height / 2);
+                    ctx.rotate(-0.35);
+                    ctx.font = `bold ${fontSize}px Prompt, sans-serif`;
+                    ctx.fillStyle = 'rgba(225, 29, 72, 0.55)';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('ใช้สำหรับยืนยันตัวตนกับ แล่นส่ง (lensong) เท่านั้น', 0, 0);
+                    ctx.restore();
+
+                    const watermarkedDataUrl = canvas.toDataURL('image/jpeg', 0.85);
+                    const img = document.getElementById(previewId);
+                    img.src = watermarkedDataUrl;
+                    img.classList.remove('hidden');
+                    if (currentMember && docKey) {
+                        currentMember.docs = currentMember.docs || {};
+                        currentMember.docs[docKey] = watermarkedDataUrl;
+                    }
+                    showToast('ประทับลายน้ำ PDPA อัตโนมัติแล้ว', 'ป้องกันการนำรูปเอกสารไปแอบอ้างใช้งานนอกระบบ');
+                };
+                tempImg.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function handleSaveTaxKyc(e) {
+            e.preventDefault();
+            if (!currentMember) return;
+            currentMember.name = document.getElementById('kyc-fullname').value.trim();
+            currentMember.phone = document.getElementById('kyc-phone').value.trim();
+            currentMember.taxId = document.getElementById('kyc-tax-id').value.trim();
+            currentMember.idExpiry = document.getElementById('kyc-id-expiry').value;
+            currentMember.address = document.getElementById('kyc-address').value.trim();
+            currentMember.companyBranch = document.getElementById('kyc-company-branch').value.trim();
+            currentMember.defaultCargo = document.getElementById('kyc-default-cargo').value.trim();
+            currentMember.bankName = document.getElementById('kyc-bank-name').value;
+            currentMember.bankAcc = document.getElementById('kyc-bank-acc').value.trim();
+            currentMember.truckPlate = document.getElementById('kyc-truck-plate').value.trim();
+            currentMember.licenseExpiry = document.getElementById('kyc-license-expiry').value;
+            currentMember.taxVerified = true;
+
+            saveLocalState();
+            document.getElementById('tax-kyc-modal').classList.add('hidden');
+            renderAll();
+            showToast('บันทึกข้อมูลโปรไฟล์ & หลักฐานแล้ว!', 'อัปเดตข้อมูลและปลดล็อกสิทธิ์ใช้งานเรียบร้อย');
+
+            if (pendingActionAfterTaxKyc && typeof pendingActionAfterTaxKyc.callback === 'function') {
+                const cb = pendingActionAfterTaxKyc.callback;
+                pendingActionAfterTaxKyc = null;
+                cb();
+            }
+        }
+
+        function openTopupModal() {
+            document.getElementById('topup-merchant-name').textContent = shopConfig.name;
+            document.getElementById('topup-promptpay-id').textContent = shopConfig.promptpay;
+            selectTopupPackage(200);
+            document.getElementById('topup-modal').classList.remove('hidden');
+        }
+
+        function selectTopupPackage(amount) {
+            selectedTopupAmount = amount;
+            const cleanId = (shopConfig.promptpay || '0899998888').replace(/\D/g, '');
+            document.getElementById('topup-qr-img').src = `https://promptpay.io/${cleanId}/${amount}.png`;
+            document.getElementById('topup-qr-amount-label').textContent = `ยอดชำระ: ฿${amount.toLocaleString()}`;
+            document.getElementById('confirm-topup-btn-amt').textContent = amount.toLocaleString();
+        }
+
+        function previewTopupSlip(input) {
+            const file = input.files && input.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = e => {
+                topupSlipDataUrl = e.target.result;
+                const prev = document.getElementById('topup-slip-preview');
+                prev.src = topupSlipDataUrl;
+                prev.classList.remove('hidden');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function confirmTopupWithSlip() {
+            const amount = selectedTopupAmount || 200;
+            carrierWallet += amount;
+            adminRevenue += amount;
+            adminRevenueLogs.unshift({
+                id: 'LS-REV-' + Date.now(),
+                jobId: 'TOPUP-QR',
+                type: 'เติมเครดิตผ่าน QR พร้อมเพย์',
+                fee: amount,
+                date: new Date().toISOString().split('T')[0]
+            });
+            document.getElementById('topup-modal').classList.add('hidden');
+            saveLocalState();
+            renderAll();
+            showToast('เติมเครดิตสำเร็จ!', `เพิ่ม +฿${amount.toLocaleString()} เข้ากระเป๋าเรียบร้อย`);
+        }
+
+        function openAddTruckModal() {
+            document.getElementById('add-truck-modal').classList.remove('hidden');
+        }
+
+        function handleAddTruck(e) {
+            e.preventDefault();
+            fleetTrucks.unshift({
+                id: 'TRK-' + Date.now(),
+                plate: document.getElementById('truck-plate').value.trim(),
+                kind: document.getElementById('truck-kind').value,
+                location: document.getElementById('truck-loc').value.trim(),
+                status: 'READY'
+            });
+            document.getElementById('add-truck-modal').classList.add('hidden');
+            saveLocalState();
+            renderAll();
+            showToast('เพิ่มรถเข้ากองรถแล้ว', 'พร้อมจับคู่อัตโนมัติทันที');
+        }
+
+        function toggleFleetTruckStatus(truckId) {
+            const t = fleetTrucks.find(item => item.id === truckId);
+            if (!t) return;
+            t.status = t.status === 'READY' ? 'MAINTENANCE' : 'READY';
+            saveLocalState();
+            renderAll();
+            showToast('อัปเดตสถานะรถแล้ว', `${t.plate} (${t.status === 'READY' ? 'รถว่าง' : 'ซ่อมบำรุง'})`);
+        }
+
+        function openBlacklistReportModal() {
+            document.getElementById('blacklist-report-modal').classList.remove('hidden');
+        }
+
+        function submitBlacklistReport(e) {
+            e.preventDefault();
+            blacklistRecords.unshift({
+                id: 'BL-' + Date.now(),
+                target: document.getElementById('bl-target-name').value.trim(),
+                issue: document.getElementById('bl-issue-type').value,
+                detail: document.getElementById('bl-detail').value.trim(),
+                status: 'UNDER_REVIEW'
+            });
+            document.getElementById('blacklist-report-modal').classList.add('hidden');
+            saveLocalState();
+            renderAll();
+            showToast('บันทึกรายงานคู่ค้าแล้ว', 'ข้อมูลถูกส่งเข้าศูนย์เฝ้าระวังเครดิต แล่นส่ง เรียบร้อย', 'error');
+        }
+
+        function openTaxVoucherPreview(jobId, docType) {
+            const j = jobs.find(item => item.id === jobId);
+            if (!j) return;
+            const isCorp = j.payerEntity !== 'INDIVIDUAL';
+            const isLease = (j.contractType || '').startsWith('LEASE_');
+            const whtMain = isCorp ? Math.round(j.freightFee * (isLease ? 0.05 : 0.01)) : 0;
+            const whtLabor = isCorp ? Math.round(j.laborFee * 0.03) : 0;
+            const total = j.freightFee + j.laborFee + Number(j.extraFee || 0);
+            const totalWht = whtMain + whtLabor;
+            const net = total - totalWht;
+
+            const docText = [
+                `====================================================`,
+                `แล่นส่ง (lensong) - เอกสารภาษีอิเล็กทรอนิกส์`,
+                docType === '50TAWI' ? `หนังสือรับรองการหักภาษี ณ ที่จ่าย (มาตรา 50 ทวิ)` : `ใบสำคัญรับเงินค่าขนส่ง (Electronic Receipt)`,
+                `====================================================`,
+                `เลขที่ใบงานอ้างอิง: ${j.id}`,
+                `วันที่ทำรายการ: ${j.date} เวลา ${j.time} น.`,
+                `เส้นทาง: ${j.origin} ➔ ${j.dest} (${j.truckType})`,
+                `ผู้รับจ้าง / ทะเบียนรถ: ${j.driverName || '-'} (${j.driverPlate || '-'})`,
+                `----------------------------------------------------`,
+                `1. ${isLease ? 'ค่าเช่ารถพร้อมคนขับ (หัก 5%)' : 'ค่าจ้างขนส่งสินค้า (หัก 1%)'}: ฿${j.freightFee.toLocaleString()} (หัก ฿${whtMain.toLocaleString()})`,
+                `2. ค่าแรงคนยกสินค้า (หัก 3%): ฿${j.laborFee.toLocaleString()} (หัก ฿${whtLabor.toLocaleString()})`,
+                `3. ค่าใช้จ่ายหน้างานเพิ่มเติม: ฿${Number(j.extraFee || 0).toLocaleString()}`,
+                `----------------------------------------------------`,
+                `ยอดค่าบริการรวม: ฿${total.toLocaleString()}`,
+                `รวมภาษีหัก ณ ที่จ่าย: ฿${totalWht.toLocaleString()}`,
+                `ยอดเงินโอนสุทธิเข้าบัญชีคนขับ (100%): ฿${net.toLocaleString()}`,
+                `====================================================`
+            ].join('\n');
+
+            document.getElementById('voucher-modal-title').textContent = docType === '50TAWI' ? `ใบ 50 ทวิ (${j.id})` : `ใบสำคัญรับเงิน (${j.id})`;
+            document.getElementById('voucher-preview-body').textContent = docText;
+            document.getElementById('voucher-download-btn').onclick = () => {
+                const blob = new Blob(['\uFEFF' + docText], { type: 'text/plain;charset=utf-8;' });
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = `lensong_${docType}_${j.id}.txt`;
+                a.click();
+            };
+            document.getElementById('auto-tax-voucher-modal').classList.remove('hidden');
+        }
+
+        function openRulesModal() {
+            document.getElementById('rules-modal').classList.remove('hidden');
+        }
+
+        function openAdminModal() {
+            const pwd = prompt('รหัสผ่านแอดมิน แล่นส่ง (admin1234):');
+            if (pwd !== 'admin1234') return;
+
+            document.getElementById('admin-gross-rev').textContent = `฿${adminRevenue.toLocaleString()}`;
+            const vatPct = ((adminRevenue / 1800000) * 100).toFixed(2);
+            document.getElementById('admin-vat-status').textContent = adminRevenue >= 1800000
+                ? 'เกิน 1.8 ล้าน (จด VAT 7%)'
+                : `${vatPct}% (ยกเว้น VAT 7%)`;
+            const taxableIncome = Math.round(adminRevenue * 0.4);
+            const estPit = taxableIncome > 150000 ? Math.round((taxableIncome - 150000) * 0.05) : 0;
+            document.getElementById('admin-est-pit').textContent = `฿${estPit.toLocaleString()} (หักเหมา 60%)`;
+
+            document.getElementById('adm-shop-name').value = shopConfig.name;
+            document.getElementById('adm-shop-promptpay').value = shopConfig.promptpay;
+            document.getElementById('adm-ads-text').value = shopConfig.adsText;
+
+            const list = document.getElementById('admin-members-list');
+            list.innerHTML = registeredMembers.length
+                ? registeredMembers.map(m => `
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 flex items-center justify-between gap-2">
+                        <div>
+                            <div class="font-bold text-slate-900">${m.name}</div>
+                            <div class="text-[10px] text-slate-500">เลขภาษี: ${m.taxId || 'ยังไม่กรอก'}</div>
+                        </div>
+                        <button type="button" onclick="approveKycAdmin('${m.id}')" class="bg-emerald-600 text-white px-2.5 py-1 rounded-lg text-[10px] font-bold">
+                            ${m.approved ? 'อนุมัติแล้ว' : 'อนุมัติ KYC'}
+                        </button>
+                    </div>
+                `).join('')
+                : '<div class="text-center text-slate-400 py-3">ยังไม่มีสมาชิกใหม่</div>';
+            document.getElementById('admin-modal').classList.remove('hidden');
+        }
+
+        function saveAdminSettings(e) {
+            e.preventDefault();
+            shopConfig.name = document.getElementById('adm-shop-name').value.trim() || shopConfig.name;
+            shopConfig.promptpay = document.getElementById('adm-shop-promptpay').value.trim() || shopConfig.promptpay;
+            shopConfig.adsText = document.getElementById('adm-ads-text').value.trim() || shopConfig.adsText;
+            document.getElementById('adsense-render-content').textContent = shopConfig.adsText;
+            saveLocalState();
+            showToast('บันทึกการตั้งค่าแอดมินแล้ว', 'อัปเดตพร้อมเพย์รับโอนและแบนเนอร์โฆษณาเรียบร้อย');
+        }
+
+        function exportAdminTaxCsv() {
+            const rows = [
+                ['รหัสรายการ', 'วันที่', 'ใบงานอ้างอิง', 'ประเภทรายรับ', 'ยอดเงิน (บาท)', 'หักเหมา 60%', 'เงินได้สุทธิ (40%)'],
+                ...adminRevenueLogs.map(r => [r.id, r.date, r.jobId, r.type, r.fee, Math.round(r.fee * 0.6), Math.round(r.fee * 0.4)])
+            ];
+            const csv = '\uFEFF' + rows.map(r => r.join(',')).join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `lensong_admin_tax_report.csv`;
+            a.click();
+            showToast('ส่งออกรายงานภาษีแอดมินสำเร็จ', 'ดาวน์โหลดตารางรายรับ ภ.ง.ด.90/94 เรียบร้อย');
+        }
+
+        function approveKycAdmin(id) {
+            const m = registeredMembers.find(item => item.id === id);
+            if (!m) return;
+            m.approved = true;
+            m.taxVerified = true;
+            saveLocalState();
+            renderAll();
+            showToast('อนุมัติ KYC เรียบร้อย', m.name);
+        }
+
+        function exportTaxCsv(mode) {
+            const rows = [
+                ['แบบยื่น', 'รหัสงาน', 'วันที่', 'เส้นทาง', 'ค่าขนส่ง/เช่า', 'ค่าแรงยกของ', 'ภาษีหัก', 'ยอดสุทธิ'],
+                ...jobs.map(j => {
+                    const isCorp = j.payerEntity !== 'INDIVIDUAL';
+                    const isLease = (j.contractType || '').startsWith('LEASE_');
+                    const wht = isCorp ? Math.round(j.freightFee * (isLease ? 0.05 : 0.01)) + Math.round(j.laborFee * 0.03) : 0;
+                    const total = j.freightFee + j.laborFee + Number(j.extraFee || 0);
+                    return [mode, j.id, j.date, `${j.origin}-${j.dest}`, j.freightFee, j.laborFee, wht, total - wht];
+                })
+            ];
+            const csv = '\uFEFF' + rows.map(r => r.join(',')).join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `lensong_${mode.toLowerCase()}.csv`;
+            a.click();
+            showToast(`ส่งออกไฟล์ ${mode} สำเร็จ`, 'ดาวน์โหลดตารางภาษีเรียบร้อย');
+        }
+
+        function renderAll() {
+            document.getElementById('top-free-quota').textContent = `ฟรี ${freeJobQuota} ครั้ง`;
+            document.getElementById('top-wallet-num').textContent = carrierWallet.toLocaleString();
+            document.getElementById('adsense-render-content').textContent = shopConfig.adsText;
+
+            const totalTrips = jobs.length;
+            const completedTrips = jobs.filter(j => j.trackingStage === 5 || j.status === 'ACCEPTED').length;
+            const totalVolume = jobs.reduce((sum, j) => sum + j.freightFee + j.laborFee + Number(j.extraFee || 0), 0);
+            document.getElementById('stat-total-trips').textContent = totalTrips;
+            document.getElementById('stat-completed-trips').textContent = completedTrips;
+            document.getElementById('stat-total-volume').textContent = `฿${totalVolume.toLocaleString()}`;
+
+            if (currentMember) {
+                const isShipper = currentMember.role === 'SHIPPER';
+                document.getElementById('header-auth-label').textContent = currentMember.name.split(' ')[0];
+                document.getElementById('top-member-name').textContent = currentMember.name;
+                document.getElementById('top-referral-code').textContent = currentMember.referralCode || 'LS-8899';
+
+                const avatarEl = document.getElementById('profile-avatar-img');
+                if (avatarEl) {
+                    avatarEl.src = currentMember.avatarUrl || `https://placehold.co/120x120/0f172a/fbbf24?text=${encodeURIComponent(currentMember.name.slice(0, 2))}`;
+                }
+                document.getElementById('profile-display-name').textContent = currentMember.name;
+                document.getElementById('profile-display-sub').textContent = `${currentMember.phone || 'ยังไม่ระบุเบอร์โทร'} • รหัสเชิญ ${currentMember.referralCode || 'LS-8899'}`;
+                document.getElementById('profile-role-badge').textContent = isShipper ? '🏢 ผู้จ้างงาน / บริษัท' : '🚛 ผู้รับจ้าง / คนขับรถ';
+
+                const kycBadge = document.getElementById('profile-kyc-badge');
+                if (currentMember.taxVerified) {
+                    kycBadge.textContent = '✅ ยืนยัน KYC แล้ว';
+                    kycBadge.className = 'text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full';
+                } else {
+                    kycBadge.textContent = '⏳ รอยืนยัน KYC';
+                    kycBadge.className = 'text-[10px] font-bold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full';
+                }
+
+                document.getElementById('profile-switch-shipper').className = isShipper
+                    ? 'py-2 rounded-lg font-bold bg-white text-slate-900 shadow-sm'
+                    : 'py-2 rounded-lg font-bold text-slate-600';
+                document.getElementById('profile-switch-carrier').className = !isShipper
+                    ? 'py-2 rounded-lg font-bold bg-white text-slate-900 shadow-sm'
+                    : 'py-2 rounded-lg font-bold text-slate-600';
+
+                const kycEl = document.getElementById('top-member-kyc');
+                if (currentMember.taxVerified) {
+                    kycEl.textContent = '✅ ยืนยันหลักฐานภาษี & KYC เรียบร้อย';
+                    kycEl.className = 'text-[10px] text-emerald-400 font-bold truncate mt-0.5';
+                } else {
+                    kycEl.textContent = '⏳ กดปุ่ม "ยืนยันตัวตน" เพื่อกรอกเลข 13 หลัก';
+                }
+
+                const roleSpecificRows = isShipper
+                    ? `
+                        <div class="flex justify-between py-1 border-b border-slate-200"><span class="text-slate-500">สาขา / สถานประกอบการ:</span><b>${currentMember.companyBranch || 'สำนักงานใหญ่'}</b></div>
+                        <div class="flex justify-between py-1 border-b border-slate-200"><span class="text-slate-500">สินค้าขนส่งประจำ:</span><b>${currentMember.defaultCargo || '-'}</b></div>
+                    `
+                    : `
+                        <div class="flex justify-between py-1 border-b border-slate-200"><span class="text-slate-500">บัญชีรับโอนค่าเที่ยว:</span><b class="text-emerald-700">${currentMember.bankAcc ? `${currentMember.bankName} (${currentMember.bankAcc})` : 'ยังไม่ระบุ'}</b></div>
+                        <div class="flex justify-between py-1 border-b border-slate-200"><span class="text-slate-500">ทะเบียนรถ / ใบขับขี่:</span><b>${currentMember.truckPlate || '-'} (หมดอายุ ${currentMember.licenseExpiry || '-'})</b></div>
+                    `;
+
+                document.getElementById('profile-kyc-summary-box').innerHTML = `
+                    <div class="flex justify-between py-1 border-b border-slate-200"><span class="text-slate-500">ชื่อบัญชี / บริษัท:</span><b>${currentMember.name}</b></div>
+                    <div class="flex justify-between py-1 border-b border-slate-200"><span class="text-slate-500">เบอร์โทรศัพท์:</span><b>${currentMember.phone || '-'}</b></div>
+                    <div class="flex justify-between py-1 border-b border-slate-200"><span class="text-slate-500">เลขผู้เสียภาษี 13 หลัก:</span><b class="font-mono">${currentMember.taxId || 'ยังไม่ระบุ'}</b></div>
+                    ${roleSpecificRows}
+                    <div class="flex justify-between py-1"><span class="text-slate-500">ที่อยู่ใบ 50 ทวิ:</span><b class="text-right max-w-[60%] truncate">${currentMember.address || '-'}</b></div>
+                `;
+
+                const docs = currentMember.docs || {};
+                const docEntries = Object.entries(docs).filter(([, src]) => Boolean(src));
+                const galleryBox = document.getElementById('profile-uploaded-gallery');
+                const galleryGrid = document.getElementById('profile-gallery-grid');
+                if (docEntries.length > 0) {
+                    galleryBox.classList.remove('hidden');
+                    const docLabels = { frontId: 'บัตรหน้า', backId: 'บัตรหลัง', bizDoc: 'เอกสารบริษัท', licenseDoc: 'ใบขับขี่/เล่ม', truckPhoto: 'รูปตัวรถ' };
+                    galleryGrid.innerHTML = docEntries.map(([k, src]) => `
+                        <div class="bg-slate-100 rounded-lg p-1 text-center border border-slate-200">
+                            <img src="${src}" class="w-full h-12 object-cover rounded">
+                            <div class="text-[9px] font-bold text-slate-600 mt-0.5 truncate">${docLabels[k] || 'เอกสาร'}</div>
+                        </div>
+                    `).join('');
+                } else {
+                    galleryBox.classList.add('hidden');
+                }
+            }
+
+            // แสดงรายการแบล็กลิสต์คู่ค้า
+            const blListEl = document.getElementById('blacklist-registry-list');
+            if (blListEl) {
+                blListEl.innerHTML = blacklistRecords.map(b => `
+                    <div class="bg-rose-50/70 border border-rose-200 rounded-xl p-2.5 space-y-0.5">
+                        <div class="flex justify-between font-bold text-rose-900">
+                            <span class="truncate">${b.target}</span>
+                            <span class="text-[9px] bg-rose-200 text-rose-950 px-1.5 py-0.5 rounded shrink-0">${b.status === 'SUSPENDED' ? 'ระงับบัญชีแล้ว' : 'กำลังตรวจสอบ'}</span>
+                        </div>
+                        <div class="text-[11px] font-semibold text-rose-700">${b.issue}</div>
+                        <div class="text-[10px] text-slate-600">${b.detail}</div>
+                    </div>
+                `).join('');
+            }
+
+            // แสดงประวัติงานย้อนหลังในหน้าโปรไฟล์
+            const histFilter = document.getElementById('history-status-filter')?.value || 'ALL';
+            const filteredHist = jobs.filter(j => histFilter === 'ALL' || j.status === histFilter);
+            const histListEl = document.getElementById('profile-history-list');
+            if (histListEl) {
+                histListEl.innerHTML = filteredHist.length
+                    ? filteredHist.map(j => {
+                        const total = j.freightFee + j.laborFee + Number(j.extraFee || 0);
+                        const isDone = j.trackingStage === 5;
+                        return `
+                            <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 flex items-center justify-between gap-2 text-xs">
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="font-extrabold text-slate-900">${j.id}</span>
+                                        <span class="text-[10px] px-1.5 py-0.5 rounded font-bold ${isDone ? 'bg-emerald-100 text-emerald-800' : j.status === 'ACCEPTED' ? 'bg-blue-100 text-blue-800' : 'bg-amber-100 text-amber-800'}">
+                                            ${isDone ? 'ส่งสำเร็จ' : j.status === 'ACCEPTED' ? 'กำลังวิ่ง' : 'รอรับงาน'}
+                                        </span>
+                                    </div>
+                                    <div class="font-bold text-slate-800 truncate mt-0.5">${j.origin} ➔ ${j.dest}</div>
+                                    <div class="text-[10px] text-slate-500">${j.date} • ${j.truckType} ${j.driverPlate ? `(${j.driverPlate})` : ''}</div>
+                                </div>
+                                <div class="text-right shrink-0">
+                                    <div class="font-extrabold text-emerald-700">฿${total.toLocaleString()}</div>
+                                    <div class="text-[9px] text-slate-400">${j.paymentTerm}</div>
+                                </div>
+                            </div>
+                        `;
+                    }).join('')
+                    : '<div class="text-center text-slate-400 text-xs py-4">ยังไม่มีประวัติงานในหมวดหมู่นี้</div>';
+            }
+
+            // เรียงงานด่วน Boost ขึ้นก่อน
+            const sortedJobs = [...jobs].sort((a, b) => (b.isUrgentBoost ? 1 : 0) - (a.isUrgentBoost ? 1 : 0));
+
+            // แสดงรายการใบงานฝั่งผู้จ้าง
+            document.getElementById('shipper-job-count').textContent = `${sortedJobs.length} ใบงาน`;
+            document.getElementById('shipper-jobs-list').innerHTML = sortedJobs.map(j => {
+                const total = j.freightFee + j.laborFee + Number(j.extraFee || 0);
+                const benchmark = j.benchmarkFee || getRecommendedFreightRate(j.origin, j.dest, j.truckType, j.contractType).recommended;
+                const isUnderPriced = j.status === 'OPEN' && j.freightFee < Math.round(benchmark * 0.85);
+                const autoTruck = j.status === 'OPEN' ? findAutoMatchedTruck(j) : null;
+                const bids = j.counterOffers || [];
+                const ev = j.evidence || {};
+                return `
+                    <div class="bg-white rounded-2xl p-3.5 border ${j.isUrgentBoost ? 'border-rose-400 ring-2 ring-rose-400/20' : isUnderPriced ? 'border-rose-300' : 'border-slate-200'} shadow-sm space-y-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-[11px] font-extrabold bg-slate-900 text-amber-400 px-2 py-0.5 rounded">${j.id}</span>
+                                ${j.isUrgentBoost ? '<span class="text-[10px] font-extrabold bg-rose-600 text-white px-2 py-0.5 rounded-full">🚀 งานด่วนพิเศษ</span>' : ''}
+                            </div>
+                            <span class="text-[11px] font-bold ${j.status === 'OPEN' ? 'text-amber-600' : 'text-emerald-600'}">
+                                ${j.status === 'OPEN' ? '⏳ รอรถรับงาน' : '✅ ' + j.driverPlate}
+                            </span>
+                        </div>
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <div class="font-extrabold text-sm text-slate-900 truncate">${j.origin} ➔ ${j.dest}</div>
+                                <div class="text-[11px] text-slate-500 truncate">${j.truckType} • ${j.cargo}</div>
+                                <div class="text-[10px] text-emerald-700 font-semibold mt-0.5">${j.paymentTerm}</div>
+                            </div>
+                            <div class="text-right shrink-0">
+                                <div class="text-sm font-extrabold text-emerald-600">฿${total.toLocaleString()}</div>
+                                <div class="text-[9px] text-slate-400">กลาง ฿${benchmark.toLocaleString()}</div>
+                            </div>
+                        </div>
+                        ${isUnderPriced ? `
+                            <div class="bg-rose-50 border border-rose-200 rounded-xl p-2 text-[10px] text-rose-800 font-semibold">
+                                ⚠️ ราคาต่ำกว่าราคากลาง (฿${benchmark.toLocaleString()}) รถอาจวิ่งไม่ได้ รอพิจารณาข้อเสนอราคาจากคนขับ
+                            </div>
+                        ` : ''}
+                        ${j.status === 'OPEN' && bids.length > 0 ? `
+                            <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-2.5 space-y-1.5 text-[11px]">
+                                <div class="font-extrabold text-indigo-950">💬 ข้อเสนอต่อรองราคาจากคนขับ (${bids.length} ราย):</div>
+                                ${bids.map(b => `
+                                    <div class="bg-white border border-indigo-100 rounded-lg p-2 flex items-center justify-between gap-2">
+                                        <div class="min-w-0">
+                                            <div class="font-bold text-slate-900 truncate">${b.driverName} (${b.driverPlate})</div>
+                                            <div class="font-extrabold text-indigo-700">เสนอ ฿${b.offerAmount.toLocaleString()} <span class="font-normal text-slate-500">- ${b.reason}</span></div>
+                                        </div>
+                                        <button type="button" onclick="acceptCounterOfferByShipper('${j.id}', '${b.id}')" class="bg-indigo-600 text-white font-bold px-2.5 py-1.5 rounded-lg text-[10px] shrink-0">ตกลงราคานี้</button>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        ` : ''}
+                        ${autoTruck ? `
+                            <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2 flex items-center justify-between gap-2 text-[11px]">
+                                <span class="text-emerald-900 font-bold truncate">จับคู่อัตโนมัติ: ${autoTruck.plate}</span>
+                                <button type="button" onclick="confirmAutoMatchedTruck('${j.id}', '${autoTruck.id}')" class="bg-emerald-600 text-white font-bold px-2.5 py-1 rounded-lg shrink-0">ยืนยันรถ</button>
+                            </div>
+                        ` : ''}
+                        <div class="flex flex-wrap gap-1.5 pt-1">
+                            <button type="button" onclick="openJobRouteOnMap('${j.id}')" class="bg-slate-100 text-slate-800 font-bold text-[11px] px-2.5 py-1.5 rounded-xl">แผนที่</button>
+                            <button type="button" onclick="shareJobCardToLine('${j.id}')" class="bg-[#06C755]/15 text-[#059640] font-bold text-[11px] px-2.5 py-1.5 rounded-xl"><i class="fa-brands fa-line"></i> แชร์เข้า LINE</button>
+                            <button type="button" onclick="openJobChat('${j.id}')" class="bg-slate-100 text-slate-800 font-bold text-[11px] px-2.5 py-1.5 rounded-xl">แชท (${(j.chats || []).length})</button>
+                            <button type="button" onclick="openTaxVoucherPreview('${j.id}', '50TAWI')" class="bg-purple-50 text-purple-800 font-bold text-[11px] px-2.5 py-1.5 rounded-xl">50 ทวิ</button>
+                        </div>
+                        ${j.status === 'ACCEPTED' ? renderTrackingTimeline(j, false) : ''}
+                        ${j.status === 'ACCEPTED' ? `
+                            <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-2 grid grid-cols-2 gap-1.5 text-[10px]">
+                                <label class="bg-white border border-amber-300 rounded-lg p-1.5 text-center cursor-pointer">
+                                    <div class="font-bold text-slate-800">${ev.slipTransfer ? '✅ แนบสลิปโอนแล้ว' : '+ แนบสลิปโอนเงิน'}</div>
+                                    <input type="file" accept="image/*" onchange="uploadJobEvidence('${j.id}', 'slipTransfer', this)" class="hidden">
+                                </label>
+                                <label class="bg-white border border-emerald-300 rounded-lg p-1.5 text-center cursor-pointer">
+                                    <div class="font-bold text-emerald-800">${ev.epod ? '✅ มีใบรับของ e-POD' : '+ ใบรับของ e-POD'}</div>
+                                    <input type="file" accept="image/*" onchange="uploadJobEvidence('${j.id}', 'epod', this)" class="hidden">
+                                </label>
+                            </div>
+                        ` : ''}
+                        ${j.trackingStage === 5 ? `
+                            <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2 flex items-center justify-between text-[11px]">
+                                <span class="font-bold text-emerald-950">ให้คะแนนคนขับ:</span>
+                                <div class="flex gap-1">
+                                    ${[1,2,3,4,5].map(st => `
+                                        <button type="button" onclick="rateJobDriver('${j.id}', ${st})" class="text-sm ${(j.driverRating || 0) >= st ? 'text-amber-400' : 'text-slate-300'}">★</button>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+
+            // แสดงงานที่คนขับรับแล้ว
+            const activeJobs = sortedJobs.filter(j => j.status === 'ACCEPTED');
+            const activeSec = document.getElementById('carrier-active-section');
+            const activeList = document.getElementById('carrier-active-jobs');
+            if (activeJobs.length === 0) {
+                activeSec.classList.add('hidden');
+            } else {
+                activeSec.classList.remove('hidden');
+                activeList.innerHTML = activeJobs.map(j => {
+                    const total = j.freightFee + j.laborFee + Number(j.extraFee || 0);
+                    return `
+                        <div class="bg-white rounded-2xl p-3.5 border border-emerald-300 shadow-sm space-y-2.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-xs font-extrabold text-slate-900 truncate">${j.id} • ${j.origin} ➔ ${j.dest}</span>
+                                <span class="text-sm font-extrabold text-emerald-600 shrink-0">฿${total.toLocaleString()}</span>
+                            </div>
+                            <div class="flex items-center justify-between gap-2 text-[11px]">
+                                <span>โทรผู้จ้าง: <b class="text-slate-900">${j.shipperPhone}</b></span>
+                                <div class="flex gap-1.5">
+                                    <button type="button" onclick="openJobRouteOnMap('${j.id}')" class="bg-indigo-50 text-indigo-700 font-bold px-2.5 py-1 rounded-lg">แผนที่</button>
+                                    <button type="button" onclick="openJobChat('${j.id}')" class="bg-slate-100 text-slate-800 font-bold px-2.5 py-1 rounded-lg">แชท</button>
+                                </div>
+                            </div>
+                            <div class="bg-amber-50 border border-amber-200 rounded-xl p-2 flex items-center justify-between gap-2 text-[11px]">
+                                <div class="min-w-0">
+                                    <div class="font-bold text-amber-950 truncate">⏳ จับเวลารอขึ้น-ลงสินค้า</div>
+                                    <div id="detention-clock-${j.id}" class="font-mono text-slate-700 font-bold text-[10px]">${formatDetentionTime(j.detentionSeconds)}</div>
+                                </div>
+                                <button type="button" onclick="toggleDetentionTimer('${j.id}')" class="${j.detentionRunning ? 'bg-rose-600 text-white' : 'bg-slate-900 text-white'} font-bold px-2.5 py-1.5 rounded-xl text-[10px] shrink-0">
+                                    ${j.detentionRunning ? 'หยุดเวลา' : 'เริ่มจับเวลา'}
+                                </button>
+                            </div>
+                            ${renderTrackingTimeline(j, true)}
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // แสดงกระดานงานว่างสำหรับคนขับ
+            const filterProv = document.getElementById('backhaul-filter').value;
+            const filterDestPin = document.getElementById('backhaul-dest-pin')?.value || 'ALL';
+            const fuelRatePerKm = Number(document.getElementById('calc-fuel-per-km')?.value || 6.2);
+            const tollFeeInput = Number(document.getElementById('calc-toll-fee')?.value || 0);
+
+            const openJobs = sortedJobs.filter(j =>
+                j.status === 'OPEN' &&
+                (filterProv === 'ALL' || j.origin === filterProv) &&
+                (filterDestPin === 'ALL' || j.dest === filterDestPin)
+            );
+            document.getElementById('carrier-open-count').textContent = `${openJobs.length} งานว่าง`;
+            document.getElementById('carrier-jobs-list').innerHTML = openJobs.length
+                ? openJobs.map(j => {
+                    const km = getRouteDistanceKm(j.origin, j.dest);
+                    const estFuel = Math.round(km * fuelRatePerKm);
+                    const total = j.freightFee + j.laborFee + Number(j.extraFee || 0);
+                    const estNetProfit = Math.max(0, total - estFuel - tollFeeInput);
+                    const benchmark = j.benchmarkFee || getRecommendedFreightRate(j.origin, j.dest, j.truckType, j.contractType).recommended;
+                    const isUnderPriced = j.freightFee < Math.round(benchmark * 0.85);
+                    const fee = getPlatformServiceFeeByTruck(j.truckType);
+                    const btnLabel = freeJobQuota > 0 ? `รับงานฟรี (${freeJobQuota})` : `รับงาน (-฿${fee})`;
+                    return `
+                        <div class="bg-white rounded-2xl p-3.5 border ${j.isUrgentBoost ? 'border-rose-400' : isUnderPriced ? 'border-rose-300' : 'border-slate-200'} shadow-sm space-y-2.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="text-[11px] font-extrabold bg-slate-900 text-amber-400 px-2 py-0.5 rounded">${j.id}</span>
+                                    ${j.isUrgentBoost ? '<span class="text-[10px] font-extrabold bg-rose-600 text-white px-2 py-0.5 rounded-full">🚀 ด่วนพิเศษ</span>' : ''}
+                                </div>
+                                <span class="text-[10px] text-slate-500">${j.date} เวลา ${j.time} น.</span>
+                            </div>
+                            <div>
+                                <div class="font-extrabold text-sm text-slate-900 truncate">${j.origin} ➔ ${j.dest} (${km} กม.)</div>
+                                <div class="text-[11px] text-slate-500 truncate">${j.truckType} • ${j.cargo}</div>
+                            </div>
+                            <div class="bg-indigo-50 rounded-xl p-2 text-[11px] text-indigo-950 flex justify-between">
+                                <span>น้ำมัน ~฿${estFuel.toLocaleString()} + ทางด่วน ฿${tollFeeInput.toLocaleString()}</span>
+                                <b>กำไรสุทธิ ~฿${estNetProfit.toLocaleString()}</b>
+                            </div>
+                            ${isUnderPriced ? `
+                                <div class="bg-rose-50 border border-rose-200 rounded-xl p-2 text-[10px] text-rose-800 font-bold">
+                                    ⚠️ ผู้จ้างเสนอต่ำกว่าราคากลาง (ราคากลาง ฿${benchmark.toLocaleString()}) — กด "ต่อรองราคา" เพื่อเสนอราคาที่วิ่งได้จริง
+                                </div>
+                            ` : ''}
+                            <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-1.5">
+                                <div>
+                                    <div class="text-sm font-extrabold text-emerald-600">฿${total.toLocaleString()}</div>
+                                    <div class="text-[10px] text-slate-400">${j.paymentTerm}</div>
+                                </div>
+                                <div class="flex gap-1.5 shrink-0">
+                                    <button type="button" onclick="openCounterOfferModal('${j.id}')" class="bg-indigo-100 hover:bg-indigo-200 text-indigo-900 font-extrabold px-3 py-2 rounded-xl text-xs">
+                                        ต่อรองราคา
+                                    </button>
+                                    <button type="button" onclick="acceptJob('${j.id}')" class="bg-[#06C755] hover:bg-[#05b34c] text-white font-extrabold px-3 py-2 rounded-xl text-xs shadow-sm">
+                                        ${btnLabel}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('')
+                : '<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-200">ยังไม่มีงานว่างในจังหวัดที่เลือก</div>';
+
+            // แสดงแผนที่และกองรถ
+            renderLiveRouteMap();
+            document.getElementById('fleet-trucks-list').innerHTML = fleetTrucks.map(t => `
+                <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200 flex items-center justify-between gap-2 text-xs">
+                    <div class="min-w-0">
+                        <div class="font-extrabold text-slate-900 truncate">${t.plate}</div>
+                        <div class="text-[10px] text-slate-500">${t.kind} • จุดจอด: ${t.location}</div>
+                    </div>
+                    <button type="button" onclick="toggleFleetTruckStatus('${t.id}')" class="text-[10px] font-bold px-2.5 py-1 rounded-full ${t.status === 'READY' ? 'bg-emerald-100 text-emerald-800' : t.status === 'MAINTENANCE' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'}">
+                        ${t.status === 'READY' ? '🟢 รถว่าง' : t.status === 'MAINTENANCE' ? '🔴 ซ่อมบำรุง' : '🟡 กำลังวิ่ง'}
+                    </button>
+                </div>
+            `).join('');
+
+            // แสดงรายการภาษีอัตโนมัติ
+            document.getElementById('tax-modal-jobs-breakdown').innerHTML = sortedJobs.map(j => {
+                const isCorp = j.payerEntity !== 'INDIVIDUAL';
+                const isLease = (j.contractType || '').startsWith('LEASE_');
+                const wht = isCorp ? Math.round(j.freightFee * (isLease ? 0.05 : 0.01)) + Math.round(j.laborFee * 0.03) : 0;
+                const total = j.freightFee + j.laborFee + Number(j.extraFee || 0);
+                return `
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs space-y-1.5">
+                        <div class="flex justify-between font-bold">
+                            <span>${j.id} (${j.origin} ➔ ${j.dest})</span>
+                            <span class="text-emerald-700">สุทธิ ฿${(total - wht).toLocaleString()}</span>
+                        </div>
+                        <div class="flex items-center justify-between text-[10px] text-slate-500">
+                            <span>ยอดรวม ฿${total.toLocaleString()} • ภาษีหัก ณ ที่จ่าย ฿${wht.toLocaleString()}</span>
+                            <button type="button" onclick="openTaxVoucherPreview('${j.id}', '50TAWI')" class="text-purple-700 font-bold underline">ดูใบ 50 ทวิ</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function saveLocalState() {
+            try {
+                localStorage.setItem('lensong_prod_v1', JSON.stringify({
+                    freeJobQuota, carrierWallet, adminRevenue, adminRevenueLogs, currentMember, registeredMembers, shopConfig, savedWarehouses, blacklistRecords, jobs, fleetTrucks
+                }));
+            } catch (e) {}
+            syncStateToSupabase();
+        }
+
+        function openCloudConfigModal() {
+            document.getElementById('sb-url-input').value = sbConfig.url || '';
+            document.getElementById('sb-key-input').value = sbConfig.key || '';
+            document.getElementById('cloud-config-modal').classList.remove('hidden');
+        }
+
+        function handleConnectSupabase(e) {
+            e.preventDefault();
+            sbConfig = {
+                url: document.getElementById('sb-url-input').value.trim(),
+                key: document.getElementById('sb-key-input').value.trim()
+            };
+            localStorage.setItem('lensong_supabase_cfg', JSON.stringify(sbConfig));
+            initSupabaseConnection(true);
+            document.getElementById('cloud-config-modal').classList.add('hidden');
+        }
+
+        function disconnectSupabase() {
+            sbConfig = { url: '', key: '' };
+            isCloudLive = false;
+            localStorage.removeItem('lensong_supabase_cfg');
+            document.getElementById('cloud-status-dot').className = 'w-2 h-2 rounded-full bg-amber-400';
+            document.getElementById('cloud-status-text').textContent = 'Local';
+            showToast('ตัดการเชื่อมต่อ Cloud แล้ว', 'ใช้งานในโหมด Local Storage');
+        }
+
+        async function initSupabaseConnection(pushFirst = false) {
+            if (!sbConfig.url || !sbConfig.key || !window.supabase) return;
+            try {
+                supabaseClient = window.supabase.createClient(sbConfig.url, sbConfig.key);
+                const { data, error } = await supabaseClient.from('trucklink_jobs').select('*');
+                if (error) return;
+                isCloudLive = true;
+                document.getElementById('cloud-status-dot').className = 'w-2 h-2 rounded-full bg-emerald-400';
+                document.getElementById('cloud-status-text').textContent = 'Cloud Live';
+                if (Array.isArray(data) && data.length > 0) {
+                    jobs = data.map(r => r.payload).filter(Boolean);
+                    renderAll();
+                } else if (pushFirst) {
+                    await syncStateToSupabase();
+                }
+            } catch (e) {}
+        }
+
+        async function syncStateToSupabase() {
+            if (!isCloudLive || !supabaseClient) return;
+            try {
+                const rows = jobs.map(j => ({ id: j.id, payload: j, updated_at: new Date().toISOString() }));
+                if (rows.length > 0) await supabaseClient.from('trucklink_jobs').upsert(rows, { onConflict: 'id' });
+            } catch (e) {}
+        }
+
+        function loadLocalState() {
+            try {
+                const savedSb = localStorage.getItem('lensong_supabase_cfg');
+                if (savedSb) sbConfig = JSON.parse(savedSb);
+                const raw = localStorage.getItem('lensong_prod_v1');
+                if (!raw) return;
+                const d = JSON.parse(raw);
+                if (typeof d.freeJobQuota === 'number') freeJobQuota = d.freeJobQuota;
+                if (typeof d.carrierWallet === 'number') carrierWallet = d.carrierWallet;
+                if (typeof d.adminRevenue === 'number') adminRevenue = d.adminRevenue;
+                if (Array.isArray(d.adminRevenueLogs)) adminRevenueLogs = d.adminRevenueLogs;
+                if (d.currentMember) currentMember = d.currentMember;
+                if (Array.isArray(d.registeredMembers)) registeredMembers = d.registeredMembers;
+                if (d.shopConfig) shopConfig = Object.assign(shopConfig, d.shopConfig);
+                if (Array.isArray(d.savedWarehouses)) savedWarehouses = d.savedWarehouses;
+                if (Array.isArray(d.blacklistRecords)) blacklistRecords = d.blacklistRecords;
+                if (Array.isArray(d.jobs)) jobs = d.jobs;
+                if (Array.isArray(d.fleetTrucks)) fleetTrucks = d.fleetTrucks;
+            } catch (e) {}
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const today = new Date().toISOString().split('T')[0];
+            const dateInput = document.getElementById('job-date');
+            if (dateInput) {
+                dateInput.min = today;
+                dateInput.value = today;
+            }
+            loadLocalState();
+            calculateSmartFreightRate();
+            renderAll();
+            if (sbConfig.url && sbConfig.key) initSupabaseConnection(false);
+        });
+    </script>
+</body>
+</html>

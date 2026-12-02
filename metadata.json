@@ -1,0 +1,6 @@
+{
+  "name": "แล่นส่ง (lensong)",
+  "description": "แพลตฟอร์มจับคู่งานรถบรรทุกโอนตรง 100% ซิงก์ใบงาน สถานะเดินรถ 5 ขั้นตอน แชท และเอกสารข้ามเครื่องผ่าน Firebase",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
