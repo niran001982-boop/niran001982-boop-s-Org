@@ -909,8 +909,7 @@
       carrierSearchText: "",
       carrierVehicleFilter: "ALL",
       carrierAutoMatchOnly: false,
-      /* [จุดที่ 1] สถานะฟิลเตอร์สแกนหาและจัดลำดับรถใกล้จุดรับ / รถเที่ยวกลับ */
-      carrierScanMode: "all", // "all" | "nearby_pickup" | "return_backhaul"
+      carrierScanMode: "all",
       carrierMaxPickupKm: 50,
       selectedJobId: null,
       isJobRoomOpen: false,
@@ -959,7 +958,6 @@
         now.toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" });
     }
 
-    /* [จุดที่ 2] บันทึกเวลาประทับเมื่อเปลี่ยนสถานะงาน และอัปเดตสถานะความพร้อมรับงานของคนขับ */
     function recordJobStatusTimestamp(job, nextStatus, carrierUser) {
       if (!job) return;
       if (!job.status_timestamps || typeof job.status_timestamps !== "object") {
@@ -1310,10 +1308,12 @@
 
     function isVehicleTypeMatchForJob(vehicle, job) {
       if (!vehicle || !job) return false;
-      const needed = String(job.vehicle_needed || "").trim();
-      const vType = String(vehicle.vehicle_type || "").trim();
+      const needed = String(job.vehicle_needed || "").trim().toLowerCase();
+      const vType = String(vehicle.vehicle_type || "").trim().toLowerCase();
       if (!needed || !vType) return true;
-      if (needed === vType) return true;
+      if (needed === vType || needed.includes(vType) || vType.includes(needed)) return true;
+      const isCustomNeeded = !VEHICLE_TYPES.some((vt) => vt.toLowerCase() === needed);
+      if (isCustomNeeded) return true;
       return classifyVehicleTier(needed) === classifyVehicleTier(vType);
     }
 
@@ -1332,7 +1332,6 @@
       return { canAcceptNow: false, isExclusiveWindow: true, remainingMin };
     }
 
-    /* [จุดที่ 1] คำนวณระยะห่างจุดรับงานจากตำแหน่งผู้รับจ้าง (กม.) เพื่อสแกนและจัดลำดับ */
     function estimatePickupDistanceKm(job, carrierUser) {
       if (typeof job?.pickup_distance_km === "number" && !Number.isNaN(job.pickup_distance_km)) {
         return roundMoney(job.pickup_distance_km);
@@ -1493,7 +1492,6 @@
       return `<span class="status-pill ${meta.css}">${escapeHtml(meta.label)}</span>`;
     }
 
-    /* [จุดที่ 2] แสดงแถบขั้นตอนพร้อมเวลาประทับ (Timestamp) ของแต่ละสถานะ */
     function renderStepper(status, statusTimestamps) {
       const currentStep = JOB_STATUS_META[status]?.step ?? 0;
       const tsMap = statusTimestamps || {};
@@ -1737,7 +1735,7 @@
       reader.readAsDataURL(file);
     }
 
-    /* ================= หน้าจอเข้าสู่ระบบ & สมัครสมาชิก (บังคับก่อนเข้าแอป) ================= */
+    /* ================= หน้าจอเข้าสู่ระบบ & สมัครสมาชิก ================= */
     function renderAuthGateView() {
       const isLogin = state.authTab === "login";
       const isCarrierReg = state.registerSelectedRole === "carrier";
@@ -1846,12 +1844,17 @@
                       <label class="form-label" for="regVehicleType">ประเภทรถ *</label>
                       <select id="regVehicleType" class="form-control">
                         ${VEHICLE_TYPES.map((vt) => `<option value="${escapeHtml(vt)}">${escapeHtml(vt)}</option>`).join("")}
+                        <option value="__custom__">อื่นๆ (ระบุประเภทรถเอง)</option>
                       </select>
                     </div>
                     <div class="form-group">
                       <label class="form-label" for="regVehiclePlate">เลขทะเบียนรถ *</label>
                       <input type="text" id="regVehiclePlate" class="form-control" required placeholder="เช่น 70-1234 สกลนคร" />
                     </div>
+                  </div>
+                  <div class="form-group" id="wrapRegCustomVehicle" style="display:none;">
+                    <label class="form-label" for="regCustomVehicleInput">ระบุประเภทรถของท่านเอง *</label>
+                    <input type="text" id="regCustomVehicleInput" class="form-control" placeholder="เช่น รถเฮี๊ยบ 6 ล้อ, รถห้องเย็น, รถยกสไลด์" />
                   </div>
                   <div class="form-row-2">
                     <div class="form-group">
@@ -2217,13 +2220,11 @@
       const feeCredit = roundMoney(currentCarrier.fee_credit_balance || 0);
       const freeNewTrips = Math.max(0, Number(currentCarrier.free_new_member_trips_left || 0));
 
-      /* [จุดที่ 2] ตรวจสอบสถานะว่างพร้อมรับงานต่อของคนขับ */
       const hasActiveTripNow = state.jobs.some(
         (j) => j.carrier_id === currentCarrier.id && ["awaiting_fee", "assigned", "picked_up", "in_transit", "delivered"].includes(j.status)
       );
       const isReadyForNextJob = !hasActiveTripNow;
 
-      /* [จุดที่ 1] สแกนหางานใกล้จุดรับ & งานรถเที่ยวกลับ พร้อมคำนวณระยะห่างจุดรับและจัดลำดับ */
       let openJobs = state.jobs
         .filter((j) => j.status === "open")
         .map((j) => ({
@@ -2300,7 +2301,6 @@
               </select>
             </div>
 
-            <!-- [จุดที่ 1] แถบสแกนหาและจัดลำดับรถใกล้จุดรับ / รถเที่ยวกลับ -->
             <div class="filter-scroll" aria-label="สแกนหางานใกล้จุดรับและเที่ยวกลับ">
               <button type="button" class="filter-chip ${state.carrierScanMode === "all" ? "is-active" : ""}" data-carrier-scan-mode="all">
                 เรียงตามระยะใกล้จุดรับ
@@ -3052,6 +3052,7 @@
               ${fleetVehicles.map((veh, idx) => {
                 const ins = checkVehicleCargoInsurance(veh);
                 const vehPhotoInputId = "inpFleetVehPhoto_" + veh.id;
+                const isCustomFleetVeh = veh.vehicle_type && !VEHICLE_TYPES.includes(veh.vehicle_type);
                 return `
                   <div class="admin-user-card" style="border: 1.5px solid ${ins.isValid ? "#cbd5e1" : "#fca5a5"};">
                     <div class="admin-user-top">
@@ -3067,8 +3068,9 @@
                     <div class="form-row-2">
                       <div class="form-group">
                         <label class="form-label">ประเภทรถ *</label>
-                        <select class="form-control" data-fleet-field="vehicle_type" data-user-id="${escapeHtml(currentUser.id)}" data-veh-id="${escapeHtml(veh.id)}">
-                          ${VEHICLE_TYPES.map((vt) => `<option value="${escapeHtml(vt)}" ${veh.vehicle_type === vt ? "selected" : ""}>${escapeHtml(vt)}</option>`).join("")}
+                        <select class="form-control" data-fleet-type-select="true" data-user-id="${escapeHtml(currentUser.id)}" data-veh-id="${escapeHtml(veh.id)}">
+                          ${VEHICLE_TYPES.map((vt) => `<option value="${escapeHtml(vt)}" ${!isCustomFleetVeh && veh.vehicle_type === vt ? "selected" : ""}>${escapeHtml(vt)}</option>`).join("")}
+                          <option value="__custom__" ${isCustomFleetVeh ? "selected" : ""}>อื่นๆ (ระบุประเภทรถเอง)</option>
                         </select>
                       </div>
                       <div class="form-group">
@@ -3076,6 +3078,13 @@
                         <input type="text" class="form-control" data-fleet-field="vehicle_plate" data-user-id="${escapeHtml(currentUser.id)}" data-veh-id="${escapeHtml(veh.id)}"
                           value="${escapeHtml(veh.vehicle_plate || "")}" />
                       </div>
+                    </div>
+
+                    <div class="form-group" id="wrapFleetCustomVeh_${escapeHtml(veh.id)}" style="display:${isCustomFleetVeh ? "block" : "none"};">
+                      <label class="form-label">ระบุประเภทรถของคันนี้เอง *</label>
+                      <input type="text" class="form-control" data-fleet-custom-input="true" data-user-id="${escapeHtml(currentUser.id)}" data-veh-id="${escapeHtml(veh.id)}"
+                        placeholder="เช่น รถเฮี๊ยบ 6 ล้อ, รถห้องเย็น, รถยกสไลด์"
+                        value="${isCustomFleetVeh ? escapeHtml(veh.vehicle_type) : ""}" />
                     </div>
 
                     <div class="form-row-2">
@@ -3244,9 +3253,9 @@
           </div>
 
           <div class="form-group" id="wrapCustomVehicle" style="display:${isCustomVeh ? "block" : "none"};">
-            <label class="form-label" for="inpCustomVehicle">ระบุประเภทรถเอง *</label>
+            <label class="form-label" for="inpCustomVehicle">ระบุประเภทรถที่ต้องการเอง *</label>
             <input type="text" id="inpCustomVehicle" class="form-control"
-              placeholder="เช่น รถเฮี๊ยบ 6 ล้อ ติดเครน 3 ตัน"
+              placeholder="เช่น รถเฮี๊ยบ 6 ล้อ ติดเครน 3 ตัน, รถห้องเย็น, รถยกสไลด์"
               value="${isCustomVeh ? escapeHtml(currentVehicle) : ""}" />
           </div>
 
@@ -3598,7 +3607,7 @@
               <span>${isCloudConnected ? "🟢 ออนไลน์แล้ว" : "🟠 รอเชื่อมต่อ"}</span>
             </div>
             <div style="font-size:12px; color:#334155;">
-              กรอก <strong>Supabase Project URL</strong> คู่กับคีย์ Publishable / Anon Key เพื่อให้บัญชีผู้ใช้และงานขนส่งซิงก์ข้ามเครื่องแบบเรียลไทม์
+              เชื่อมต่อกับ <strong>Supabase Project URL</strong> เพื่อซิงก์บัญชีสมาชิกและงานขนส่งข้ามเครื่องแบบเรียลไทม์
             </div>
           </div>
           <div class="form-group">
@@ -3700,14 +3709,12 @@
         return;
       }
 
-      /* [จุดที่ 1] เปลี่ยนโหมดสแกนหาและจัดลำดับรถใกล้จุดรับ / รถเที่ยวกลับ */
       if (target.dataset.carrierScanMode) {
         state.carrierScanMode = target.dataset.carrierScanMode;
         renderApp();
         return;
       }
 
-      /* [จุดที่ 2] เมื่อปิดงานเสร็จแล้ว กดกลับไปหน้ากระดานงานเปิดรับเพื่อรับงานต่อทันที */
       if (target.dataset.goNextJobBoard) {
         state.isJobRoomOpen = false;
         state.mainView = "board";
@@ -4278,6 +4285,14 @@
           return;
         }
 
+        const rawRegVeh = document.getElementById("regVehicleType")?.value || VEHICLE_TYPES[2];
+        const customRegVeh = document.getElementById("regCustomVehicleInput")?.value.trim() || "";
+        if (role === "carrier" && rawRegVeh === "__custom__" && !customRegVeh) {
+          showToast("กรุณาระบุประเภทรถของท่านในช่องด้านล่าง");
+          return;
+        }
+        const finalRegVehType = rawRegVeh === "__custom__" ? customRegVeh : rawRegVeh;
+
         const referrer = refInput ? state.users.find((u) => String(u.referral_code || "").toUpperCase() === refInput) : null;
         const newUserId = (role === "carrier" ? "u-car-" : "u-ship-") + Date.now();
         const generatedCode = "LS-" + cleanPhone.slice(-4) + Math.floor(10 + Math.random() * 89);
@@ -4305,7 +4320,7 @@
           fee_credit_balance: 0,
           tax_id: taxId,
           address: "",
-          vehicle_type: role === "carrier" ? (document.getElementById("regVehicleType")?.value || VEHICLE_TYPES[2]) : "-",
+          vehicle_type: role === "carrier" ? finalRegVehType : "-",
           vehicle_plate: role === "carrier" ? (document.getElementById("regVehiclePlate")?.value.trim() || "-") : "-",
           doc_expiry_date: "2027-12-31",
           reliability_score: 90,
@@ -4316,13 +4331,12 @@
         };
 
         if (role === "carrier") {
-          const vType = document.getElementById("regVehicleType")?.value || VEHICLE_TYPES[2];
           const vPlate = document.getElementById("regVehiclePlate")?.value.trim() || "-";
           const insComp = document.getElementById("regInsCompany")?.value.trim() || "ประกันสินค้ามาตรฐาน";
           const insExp = document.getElementById("regInsExpiry")?.value || "2027-12-31";
           newUserObj.vehicles = [{
             id: "veh-" + Date.now(),
-            vehicle_type: vType,
+            vehicle_type: finalRegVehType,
             vehicle_plate: vPlate,
             equipment: "ผ้าใบกันน้ำ + สายรัดสเตย์ครบชุด",
             insurance_company: insComp,
@@ -4352,7 +4366,11 @@
 
         const selVeh = document.getElementById("selVehicleNeeded")?.value || VEHICLE_TYPES[2];
         const customVeh = document.getElementById("inpCustomVehicle")?.value.trim() || "";
-        const vehicleNeeded = selVeh === "__custom__" ? (customVeh || "รถขนส่งระบุสเปกพิเศษ") : selVeh;
+        if (selVeh === "__custom__" && !customVeh) {
+          showToast("กรุณาระบุประเภทรถที่ต้องการในช่องด้านล่าง");
+          return;
+        }
+        const vehicleNeeded = selVeh === "__custom__" ? customVeh : selVeh;
         const price = Number(document.getElementById("inpPrice")?.value || 0);
         const scenario = document.getElementById("selTaxScenario")?.value || "freight_1";
 
@@ -4440,10 +4458,26 @@
         return;
       }
 
-      /* [จุดที่ 1] ปรับรัศมีระยะห่างจุดรับงานแบบเรียลไทม์ */
       if (el.id === "rngMaxPickupKm") {
         state.carrierMaxPickupKm = Number(el.value) || 50;
         renderApp();
+        return;
+      }
+
+      if (el.dataset && el.dataset.fleetCustomInput && el.dataset.userId && el.dataset.vehId) {
+        const me = getCurrentUser();
+        if (!me || me.id !== el.dataset.userId) return;
+        const fleet = getCarrierFleetVehicles(me);
+        const veh = fleet.find((v) => v.id === el.dataset.vehId);
+        if (veh) {
+          me.vehicles = fleet;
+          veh.vehicle_type = el.value.trim() || "รถขนส่งระบุสเปกพิเศษ";
+          const titleEl = document.getElementById("fleetTitle_" + veh.id);
+          if (titleEl) {
+            titleEl.textContent = `คันที่ ${fleet.indexOf(veh) + 1}: ${veh.vehicle_plate} (${veh.vehicle_type})`;
+          }
+          savePersistedState();
+        }
         return;
       }
 
@@ -4476,6 +4510,14 @@
       const el = event.target;
       if (!el) return;
 
+      if (el.id === "regVehicleType") {
+        const wrapRegCustom = document.getElementById("wrapRegCustomVehicle");
+        if (wrapRegCustom) {
+          wrapRegCustom.style.display = el.value === "__custom__" ? "block" : "none";
+        }
+        return;
+      }
+
       if (el.id === "selCarrierVehicleFilter") {
         state.carrierVehicleFilter = el.value;
         renderApp();
@@ -4485,6 +4527,32 @@
       if (el.id === "chkCarrierAutoMatch") {
         state.carrierAutoMatchOnly = Boolean(el.checked);
         renderApp();
+        return;
+      }
+
+      if (el.dataset && el.dataset.fleetTypeSelect && el.dataset.userId && el.dataset.vehId) {
+        const me = getCurrentUser();
+        if (!me || me.id !== el.dataset.userId) return;
+        const fleet = getCarrierFleetVehicles(me);
+        const veh = fleet.find((v) => v.id === el.dataset.vehId);
+        if (veh) {
+          me.vehicles = fleet;
+          const wrapCustom = document.getElementById("wrapFleetCustomVeh_" + veh.id);
+          if (el.value === "__custom__") {
+            if (wrapCustom) wrapCustom.style.display = "block";
+            const customInp = wrapCustom?.querySelector("input");
+            veh.vehicle_type = customInp?.value.trim() || "รถขนส่งระบุสเปกพิเศษ";
+          } else {
+            if (wrapCustom) wrapCustom.style.display = "none";
+            veh.vehicle_type = el.value;
+          }
+          const titleEl = document.getElementById("fleetTitle_" + veh.id);
+          if (titleEl) {
+            titleEl.textContent = `คันที่ ${fleet.indexOf(veh) + 1}: ${veh.vehicle_plate} (${veh.vehicle_type})`;
+          }
+          savePersistedState();
+          showToast("อัปเดตประเภทรถเรียบร้อยแล้ว");
+        }
         return;
       }
 
