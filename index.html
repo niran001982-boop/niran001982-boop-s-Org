@@ -1007,7 +1007,68 @@ function buildPromptPayQrSvg(amount, refCode) {
   // หากต้องการให้เรียกใช้ฟังก์ชันนี้เพื่อสร้าง Data URL รูป SVG สำรองเมื่อรูปโหลดไม่ได้ ให้เรียก buildFallbackQrDataUrl(safeAmount, safeRef)
   return "./QR.jpeg";
 }
+window.__adminSlipDrafts = window.__adminSlipDrafts || {};
 
+function copyAdminAccount(accNo) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(accNo).then(() => {
+      alert("คัดลอกเลขบัญชี 070-1-35676-4 (นิรันต์ นนทะสินธ์) เรียบร้อยแล้ว เปิดแอปธนาคารหรือวอเล็ตเพื่อโอนเงินได้เลยครับ");
+    });
+  } else {
+    alert("เลขบัญชีแอดมิน: 070-1-35676-4 (นิรันต์ นนทะสินธ์)");
+  }
+}
+
+function previewAdminFeeSlip(jobId, inputEl) {
+  const file = inputEl?.files?.[0];
+  const box = document.getElementById(`previewAdminSlipBox_${jobId}`);
+  if (!file || !box) return;
+
+  const reader = new FileReader();
+  reader.onload = function (e) {
+    const dataUrl = e.target?.result || "";
+    window.__adminSlipDrafts[jobId] = {
+      dataUrl,
+      fileName: file.name,
+      uploadedAt: new Date().toISOString()
+    };
+    box.innerHTML = `
+      <img src="${dataUrl}" alt="ตัวอย่างสลิปค่าตัวกลาง" style="max-height:180px; border-radius:8px; border:1px solid #cbd5e1;" />
+      <div style="font-size:11px; color:#15803d; margin-top:4px;">พร้อมส่งสลิป: ${escapeQrText(file.name)}</div>
+    `;
+  };
+  reader.readAsDataURL(file);
+}
+
+function submitAdminFeeWithSlip(jobId) {
+  const draft = window.__adminSlipDrafts?.[jobId];
+  if (!draft || !draft.dataUrl) {
+    alert("กรุณาแนบรูปสลิปการโอนค่าตัวกลางให้แอดมินก่อนกดยืนยันครับ");
+    return;
+  }
+
+  const job = (state.jobs || []).find((j) => String(j.id) === String(jobId));
+  if (!job) return;
+
+  // เก็บสลิปค่าตัวกลางแยกไว้เฉพาะหมวด adminFeeRecord (ไม่ใส่ลง job.attachments / ใบงานหลัก)
+  job.adminFeeRecord = {
+    paid: true,
+    amount: Number(job.adminFee || job.intermediaryFee || 200),
+    slipImage: draft.dataUrl,
+    fileName: draft.fileName,
+    paidAt: draft.uploadedAt,
+    accountName: "นิรันต์ นนทะสินธ์",
+    accountNo: "070-1-35676-4"
+  };
+
+  // เปลี่ยนสถานะงานเพื่อปลดล็อกเข้าสู่ห้องงาน 5 ขั้นตอน
+  job.status = "accepted";
+  delete window.__adminSlipDrafts[jobId];
+
+  if (typeof saveState === "function") saveState();
+  if (typeof renderApp === "function") renderApp();
+  alert("แนบสลิปค่าตัวกลางเรียบร้อย! ระบบบันทึกแยกไว้ในบัญชีแอดมินและปลดล็อกห้องงานให้แล้วครับ");
+}
 function buildFallbackQrDataUrl(safeAmount, safeRef) {
   const safeAmtText = escapeQrText(safeAmount);
   const svg = [
