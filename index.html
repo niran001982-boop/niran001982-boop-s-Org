@@ -2572,7 +2572,7 @@ function buildFallbackQrDataUrl(safeAmount, safeRef) {
                   </button>
                 ` : `
                   <button type="button" class="btn btn-primary btn-block" data-open-room="${job.id}">
-                    ${job.status === "awaiting_fee" ? "โอนค่าตัวกลาง & ปลดล็อกห้องงาน" : "เปิดห้องงาน / อัปเดตสถานะ 5 ขั้นตอน"}
+<button type="button" class="btn btn-primary btn-block" onclick="openIntermediaryFeeModal('${job.id}')">โอนค่าตัวกลาง & ปลดล็อกห้องงาน</button>
                   </button>
                 `}
               </article>
