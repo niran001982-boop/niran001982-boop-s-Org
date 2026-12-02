@@ -2830,33 +2830,7 @@ function confirmLensongFeeAndUnlock(jobId, feeAmount) {
   } else {
     alert("ปลดล็อกห้องงานเรียบร้อยแล้วครับ");
   }
-}
-  <div style="background:#ffffff; border:1px solid #fed7aa; border-radius:10px; padding:10px; font-size:13px; color:#1e293b; margin-bottom:10px;">
-    <div><strong>ธนาคารกสิกรไทย (KBank / PromptPay)</strong></div>
-    <div>ชื่อบัญชี: <strong>นิรันต์ นนทะสินธ์</strong></div>
-    <div style="display:flex; align-items:center; justify-content:space-between; margin-top:6px; gap:8px;">
-      <span>เลขบัญชี: <strong style="font-size:15px; color:#0f172a;">070-1-35676-4</strong></span>
-      <button type="button" onclick="copyAdminAccount('0701356764')" style="background:#0f172a; color:#fff; border:none; border-radius:8px; padding:6px 10px; font-size:12px; font-weight:600; cursor:pointer;">
-        📋 คัดลอกเลขบัญชี
-      </button>
-    </div>
-  </div>
-
-  <div style="text-align:center; margin:10px 0;">
-    <img src="./QR.jpeg" alt="QR PromptPay แอดมิน" style="width:185px; max-width:100%; border-radius:10px; border:1px solid #cbd5e1; background:#fff; padding:4px;" />
-    <div style="margin-top:6px;">
-      <a href="./QR.jpeg" download="LENSONG-Admin-QR.jpeg" style="display:inline-block; background:#e2e8f0; color:#0f172a; text-decoration:none; font-size:12px; font-weight:600; padding:6px 12px; border-radius:8px;">
-        ⬇️ บันทึกรูป QR เพื่อสแกนในแอปธนาคาร/วอเล็ต
-      </a>
-    </div>
-  </div>
-
-  <div style="margin-top:10px;">
-    <label style="display:block; font-size:13px; font-weight:700; color:#0f172a; margin-bottom:6px;">
-      📎 แนบรูปสลิปโอนค่าตัวกลางแอดมิน *
-    </label>
-    <input type="file" id="inpAdminSlipFile_${job.id}" accept="image/*" onchange="previewAdminFeeSlip('${job.id}', this)" style="width:100%; padding:8px; background:#fff; border:1px dashed #fb923c; border-radius:10px; font-size:13px;" />
-    <div id="previewAdminSlipBox_${job.id}" style="margin-top:8px; text-align:center;"></div>
+     <div id="previewAdminSlipBox_${job.id}" style="margin-top:8px; text-align:center;"></div>
   </div>
 
   <button type="button" onclick="submitAdminFeeWithSlip('${job.id}')" style="width:100%; margin-top:10px; background:#ea580c; color:#fff; border:none; border-radius:12px; padding:12px; font-size:14px; font-weight:700; cursor:pointer;">
