@@ -989,12 +989,45 @@
       return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
     }
 
-  function buildPromptPayQrSvg(amount, refCode) {
+function escapeQrText(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function buildPromptPayQrSvg(amount, refCode) {
+  const numericAmount = Number(amount);
+  const safeAmount = Number.isFinite(numericAmount) ? numericAmount.toFixed(2) : "0.00";
+  const safeRef = escapeQrText(String(refCode ?? "").trim() || "LENSONG-FEE");
+
+  // หลัก: ใช้รูป QR ของแอดมินที่อัปโหลดไว้ใน repo (./QR.jpeg)
+  // หากต้องการให้เรียกใช้ฟังก์ชันนี้เพื่อสร้าง Data URL รูป SVG สำรองเมื่อรูปโหลดไม่ได้ ให้เรียก buildFallbackQrDataUrl(safeAmount, safeRef)
   return "./QR.jpeg";
 }
+
+function buildFallbackQrDataUrl(safeAmount, safeRef) {
+  const safeAmtText = escapeQrText(safeAmount);
+  const svg = [
+    '<svg xmlns="http://www.w3.org/2000/svg" width="180" height="180" viewBox="0 0 180 180" role="img" aria-label="QR ค่าตัวกลาง">',
+    '<rect width="180" height="180" fill="#ffffff" rx="12" stroke="#cbd5e1" stroke-width="2"/>',
+    '<rect x="14" y="14" width="152" height="24" fill="#113566" rx="4"/>',
+    '<text x="90" y="30" fill="#ffffff" font-family="sans-serif" font-size="11" font-weight="bold" text-anchor="middle">THAI QR PROMPTPAY</text>',
+    '<rect x="26" y="48" width="32" height="32" fill="none" stroke="#0f172a" stroke-width="4"/>',
+    '<rect x="34" y="56" width="16" height="16" fill="#0f172a"/>',
+    '<rect x="122" y="48" width="32" height="32" fill="none" stroke="#0f172a" stroke-width="4"/>',
+    '<rect x="130" y="56" width="16" height="16" fill="#0f172a"/>',
+    '<rect x="26" y="116" width="32" height="32" fill="none" stroke="#0f172a" stroke-width="4"/>',
+    '<rect x="34" y="124" width="16" height="16" fill="#0f172a"/>',
+    '<path d="M72 52h12v12H72zm0 12h24v96zm-24 24h12v12H72zm12 12h24v84zm36 0h24v12h-24zM108 124h12v12h-12zm12 12h24v24h-24zm-12 12h12v12h-12zm24 0h12v12h-12z" fill="#0f172a"/>',
+    `<text x="90" y="168" fill="#0f2744" font-family="sans-serif" font-size="10" font-weight="bold" text-anchor="middle">฿${safeAmtText} • ${safeRef}</text>`,
+    "</svg>"
+  ].join("");
+
+  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
 }
-    
-    }
 
     function loadPersistedState() {
       const cleanDb = createCleanInitialDatabase();
