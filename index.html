@@ -2667,7 +2667,46 @@ function openIntermediaryFeeModal(jobId) {
     alert("ไม่พบข้อมูลงาน " + jobId);
     return;
   }
+const existingModal = document.getElementById("lensongFeeModalOverlay");
+  if (existingModal) existingModal.remove();
 
+  const overlay = document.createElement("div");
+  overlay.id = "lensongFeeModalOverlay";
+  overlay.style.cssText = "position:fixed;inset:0;background:rgba(15,23,42,0.65);z-index:99999;display:flex;align-items:center;justify-content:center;padding:14px;";
+
+  var safeJobId = String(job.id).replace(/'/g, "");
+  var safeFeeText = Number(feeAmount).toFixed(2);
+
+  overlay.innerHTML =
+    '<div style="background:#ffffff;color:#0f172a;width:100%;max-width:420px;border-radius:16px;padding:16px;box-shadow:0 20px 40px rgba(0,0,0,0.3);max-height:90vh;overflow-y:auto;">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">' +
+        '<strong style="font-size:15px;color:#9a3412;">โอนค่าตัวกลาง & ปลดล็อกห้องงาน</strong>' +
+        '<button type="button" onclick="closeIntermediaryFeeModal()" style="background:#f1f5f9;color:#0f172a;border:none;border-radius:8px;padding:4px 10px;font-weight:700;cursor:pointer;">✕</button>' +
+      '</div>' +
+      '<div style="font-size:12px;color:#475569;margin-bottom:10px;">' +
+        'รหัสงาน: <strong>' + safeJobId + '</strong> • ค่าตัวกลางแอดมิน: <strong style="color:#c2410c;">฿' + safeFeeText + '</strong>' +
+      '</div>' +
+      '<div style="background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:10px;font-size:13px;margin-bottom:10px;">' +
+        '<div>ธนาคารกสิกรไทย (KBank / พร้อมเพย์)</div>' +
+        '<div>ชื่อบัญชี: <strong>นิรันต์ นนทะสินธ์</strong></div>' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;">' +
+          '<span>เลขบัญชี: <strong>070-1-35676-4</strong></span>' +
+          '<button type="button" onclick="copyLensongAdminAcc()" style="background:#0f172a;color:#fff;border:none;border-radius:8px;padding:6px 10px;font-size:12px;cursor:pointer;">คัดลอกเลขบัญชี</button>' +
+        '</div>' +
+      '</div>' +
+      '<div style="text-align:center;margin-bottom:10px;">' +
+        '<img src="./QR.jpeg" alt="QR โอนค่าตัวกลาง" style="width:170px;max-width:100%;border-radius:10px;border:1px solid #cbd5e1;padding:4px;background:#fff;" />' +
+      '</div>' +
+      '<label style="display:block;font-size:13px;font-weight:700;margin-bottom:6px;">แนบรูปสลิปค่าตัวกลางแอดมิน *</label>' +
+      '<input type="file" id="lensongFeeSlipInput" accept="image/*" onchange="handleLensongFeeSlipChange(\'' + safeJobId + '\', this)" style="width:100%;padding:8px;border:1px dashed #fb923c;border-radius:10px;font-size:12px;background:#fff;" />' +
+      '<div id="lensongFeeSlipPreview" style="margin-top:8px;text-align:center;"></div>' +
+      '<button type="button" onclick="confirmLensongFeeAndUnlock(\'' + safeJobId + '\', ' + Number(feeAmount) + ')" style="width:100%;margin-top:12px;background:#ea580c;color:#fff;border:none;border-radius:12px;padding:12px;font-size:14px;font-weight:700;cursor:pointer;">' +
+        'ยืนยันแนบสลิป & ปลดล็อกห้องงาน' +
+      '</button>' +
+    '</div>';
+
+  document.body.appendChild(overlay);
+}
   const feeAmount = Number(job.adminFee ?? job.intermediaryFee ?? 200) || 200;
   const existingModal = document.getElementById("lensongFeeModalOverlay");
   if (existingModal) existingModal.remove();
