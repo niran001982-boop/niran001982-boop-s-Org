@@ -2707,13 +2707,6 @@ const existingModal = document.getElementById("lensongFeeModalOverlay");
 
   document.body.appendChild(overlay);
 }
-  const feeAmount = Number(job.adminFee ?? job.intermediaryFee ?? 200) || 200;
-  const existingModal = document.getElementById("lensongFeeModalOverlay");
-  if (existingModal) existingModal.remove();
-
-  const overlay = document.createElement("div");
-  overlay.id = "lensongFeeModalOverlay";
-  overlay.style.cssText = "position:fixed;inset:0;background:rgba(15,23,42,0.65);z-index:99999;display:flex;align-items:center;justify-content:center;padding:14px;";
 
   overlay.innerHTML = `
     <div style="background:#ffffff;color:#0f172a;width:100%;max-width:420px;border-radius:16px;padding:16px;box-shadow:0 20px 40px rgba(0,0,0,0.3);max-height:90vh;overflow-y:auto;">
