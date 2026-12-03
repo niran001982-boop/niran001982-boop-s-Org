@@ -2660,54 +2660,294 @@ if (job.status === "awaiting_fee") {
           </div>
 window.__lensongFeeSlipStore = window.__lensongFeeSlipStore || {};
 
-function openIntermediaryFeeModal(jobId) {
-  const jobs = Array.isArray(window.state?.jobs) ? window.state.jobs : (Array.isArray(state?.jobs) ? state.jobs : []);
-  const job = jobs.find((j) => String(j.id) === String(jobId));
-  if (!job) {
-    alert("ไม่พบข้อมูลงาน " + jobId);
-    return;
-  }
-const existingModal = document.getElementById("lensongFeeModalOverlay");
-  if (existingModal) existingModal.remove();
-
-  const overlay = document.createElement("div");
-  overlay.id = "lensongFeeModalOverlay";
-  overlay.style.cssText = "position:fixed;inset:0;background:rgba(15,23,42,0.65);z-index:99999;display:flex;align-items:center;justify-content:center;padding:14px;";
-
-  var safeJobId = String(job.id).replace(/'/g, "");
-  var safeFeeText = Number(feeAmount).toFixed(2);
-
-  overlay.innerHTML =
-    '<div style="background:#ffffff;color:#0f172a;width:100%;max-width:420px;border-radius:16px;padding:16px;box-shadow:0 20px 40px rgba(0,0,0,0.3);max-height:90vh;overflow-y:auto;">' +
-      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">' +
-        '<strong style="font-size:15px;color:#9a3412;">โอนค่าตัวกลาง & ปลดล็อกห้องงาน</strong>' +
-        '<button type="button" onclick="closeIntermediaryFeeModal()" style="background:#f1f5f9;color:#0f172a;border:none;border-radius:8px;padding:4px 10px;font-weight:700;cursor:pointer;">✕</button>' +
-      '</div>' +
-      '<div style="font-size:12px;color:#475569;margin-bottom:10px;">' +
-        'รหัสงาน: <strong>' + safeJobId + '</strong> • ค่าตัวกลางแอดมิน: <strong style="color:#c2410c;">฿' + safeFeeText + '</strong>' +
-      '</div>' +
-      '<div style="background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:10px;font-size:13px;margin-bottom:10px;">' +
-        '<div>ธนาคารกสิกรไทย (KBank / พร้อมเพย์)</div>' +
-        '<div>ชื่อบัญชี: <strong>นิรันต์ นนทะสินธ์</strong></div>' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;">' +
-          '<span>เลขบัญชี: <strong>070-1-35676-4</strong></span>' +
-          '<button type="button" onclick="copyLensongAdminAcc()" style="background:#0f172a;color:#fff;border:none;border-radius:8px;padding:6px 10px;font-size:12px;cursor:pointer;">คัดลอกเลขบัญชี</button>' +
-        '</div>' +
-      '</div>' +
-      '<div style="text-align:center;margin-bottom:10px;">' +
-        '<img src="./QR.jpeg" alt="QR โอนค่าตัวกลาง" style="width:170px;max-width:100%;border-radius:10px;border:1px solid #cbd5e1;padding:4px;background:#fff;" />' +
-      '</div>' +
-      '<label style="display:block;font-size:13px;font-weight:700;margin-bottom:6px;">แนบรูปสลิปค่าตัวกลางแอดมิน *</label>' +
-      '<input type="file" id="lensongFeeSlipInput" accept="image/*" onchange="handleLensongFeeSlipChange(\'' + safeJobId + '\', this)" style="width:100%;padding:8px;border:1px dashed #fb923c;border-radius:10px;font-size:12px;background:#fff;" />' +
-      '<div id="lensongFeeSlipPreview" style="margin-top:8px;text-align:center;"></div>' +
-      '<button type="button" onclick="confirmLensongFeeAndUnlock(\'' + safeJobId + '\', ' + Number(feeAmount) + ')" style="width:100%;margin-top:12px;background:#ea580c;color:#fff;border:none;border-radius:12px;padding:12px;font-size:14px;font-weight:700;cursor:pointer;">' +
-        'ยืนยันแนบสลิป & ปลดล็อกห้องงาน' +
-      '</button>' +
-    '</div>';
-
-  document.body.appendChild(overlay);
+function lensongGetJobsArray() {
+  if (window.state && Array.isArray(window.state.jobs)) return window.state.jobs;
+  if (typeof state !== "undefined" && state && Array.isArray(state.jobs)) return state.jobs;
+  return [];
 }
 
+function copyLensongAdminAcc() {
+  var accNo = "0701356764";
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+    navigator.clipboard.writeText(accNo).catch(function () {});
+  }
+  alert("คัดลอกเลขบัญชีแอดมิน: 070-1-35676-4 (นิรันต์ นนทะสินธ์) เรียบร้อยแล้ว");
+}
+
+function closeIntermediaryFeeModal() {
+  var existing = document.getElementById("lensongFeeModalOverlay");
+  if (existing && existing.parentNode) {
+    existing.parentNode.removeChild(existing);
+  }
+}
+
+function handleLensongFeeSlipChange(jobId, inputEl) {
+  var file = inputEl && inputEl.files && inputEl.files[0];
+  var previewEl = document.getElementById("lensongFeeSlipPreview");
+  if (!file || !previewEl) return;
+
+  var reader = new FileReader();
+  reader.onload = function (ev) {
+    var resultUrl = (ev && ev.target && ev.target.result) || "";
+    window.__lensongFeeSlipStore[String(jobId)] = {
+      dataUrl: resultUrl,
+      fileName: file.name,
+      uploadedAt: new Date().toISOString()
+    };
+
+    while (previewEl.firstChild) {
+      previewEl.removeChild(previewEl.firstChild);
+    }
+
+    var img = document.createElement("img");
+    img.src = resultUrl;
+    img.alt = "สลิปค่าตัวกลาง";
+    img.style.maxHeight = "150px";
+    img.style.borderRadius = "8px";
+    img.style.border = "1px solid #cbd5e1";
+    img.style.marginTop = "4px";
+    previewEl.appendChild(img);
+  };
+  reader.readAsDataURL(file);
+}
+
+function confirmLensongFeeAndUnlock(jobId, feeAmount) {
+  var key = String(jobId);
+  var slip = window.__lensongFeeSlipStore[key];
+  if (!slip || !slip.dataUrl) {
+    alert("กรุณาเลือกรูปสลิปการโอนค่าตัวกลางก่อนกดยืนยันครับ");
+    return;
+  }
+
+  var jobs = lensongGetJobsArray();
+  var targetJob = null;
+  for (var i = 0; i < jobs.length; i++) {
+    if (String(jobs[i].id) === key) {
+      targetJob = jobs[i];
+      break;
+    }
+  }
+
+  if (!targetJob) {
+    alert("ไม่พบข้อมูลงาน " + key);
+    return;
+  }
+
+  targetJob.adminFeeRecord = {
+    paid: true,
+    amount: Number(feeAmount) || 200,
+    slipImage: slip.dataUrl,
+    fileName: slip.fileName,
+    paidAt: slip.uploadedAt,
+    accountName: "นิรันต์ นนทะสินธ์",
+    accountNo: "070-1-35676-4"
+  };
+
+  targetJob.status = "accepted";
+  targetJob.roomUnlocked = true;
+  delete window.__lensongFeeSlipStore[key];
+
+  if (typeof saveState === "function") saveState();
+  closeIntermediaryFeeModal();
+  if (typeof renderApp === "function") renderApp();
+  if (typeof openJobRoom === "function") {
+    openJobRoom(targetJob.id);
+  } else {
+    alert("ปลดล็อกห้องงานเรียบร้อยแล้วครับ");
+  }
+}
+
+function openIntermediaryFeeModal(jobId) {
+  var key = String(jobId);
+  var jobs = lensongGetJobsArray();
+  var job = null;
+  for (var i = 0; i < jobs.length; i++) {
+    if (String(jobs[i].id) === key) {
+      job = jobs[i];
+      break;
+    }
+  }
+
+  if (!job) {
+    alert("ไม่พบข้อมูลงาน " + key);
+    return;
+  }
+
+  var rawFee = (job.adminFee !== undefined && job.adminFee !== null)
+    ? job.adminFee
+    : ((job.intermediaryFee !== undefined && job.intermediaryFee !== null) ? job.intermediaryFee : 200);
+  var feeAmount = Number(rawFee);
+  if (!isFinite(feeAmount) || feeAmount <= 0) feeAmount = 200;
+
+  closeIntermediaryFeeModal();
+
+  var overlay = document.createElement("div");
+  overlay.id = "lensongFeeModalOverlay";
+  overlay.style.position = "fixed";
+  overlay.style.inset = "0";
+  overlay.style.background = "rgba(15,23,42,0.65)";
+  overlay.style.zIndex = "99999";
+  overlay.style.display = "flex";
+  overlay.style.alignItems = "center";
+  overlay.style.justifyContent = "center";
+  overlay.style.padding = "14px";
+
+  var card = document.createElement("div");
+  card.style.background = "#ffffff";
+  card.style.color = "#0f172a";
+  card.style.width = "100%";
+  card.style.maxWidth = "420px";
+  card.style.borderRadius = "16px";
+  card.style.padding = "16px";
+  card.style.boxShadow = "0 20px 40px rgba(0,0,0,0.3)";
+  card.style.maxHeight = "90vh";
+  card.style.overflowY = "auto";
+
+  var header = document.createElement("div");
+  header.style.display = "flex";
+  header.style.justifyContent = "space-between";
+  header.style.alignItems = "center";
+  header.style.marginBottom = "10px";
+
+  var title = document.createElement("strong");
+  title.style.fontSize = "15px";
+  title.style.color = "#9a3412";
+  title.textContent = "โอนค่าตัวกลาง & ปลดล็อกห้องงาน";
+
+  var closeBtn = document.createElement("button");
+  closeBtn.type = "button";
+  closeBtn.textContent = "✕";
+  closeBtn.style.background = "#f1f5f9";
+  closeBtn.style.color = "#0f172a";
+  closeBtn.style.border = "none";
+  closeBtn.style.borderRadius = "8px";
+  closeBtn.style.padding = "4px 10px";
+  closeBtn.style.fontWeight = "700";
+  closeBtn.style.cursor = "pointer";
+  closeBtn.onclick = closeIntermediaryFeeModal;
+
+  header.appendChild(title);
+  header.appendChild(closeBtn);
+
+  var meta = document.createElement("div");
+  meta.style.fontSize = "12px";
+  meta.style.color = "#475569";
+  meta.style.marginBottom = "10px";
+  meta.textContent = "รหัสงาน: " + key + " • ค่าตัวกลางแอดมิน: ฿" + feeAmount.toFixed(2);
+
+  var bankBox = document.createElement("div");
+  bankBox.style.background = "#fff7ed";
+  bankBox.style.border = "1px solid #fed7aa";
+  bankBox.style.borderRadius = "10px";
+  bankBox.style.padding = "10px";
+  bankBox.style.fontSize = "13px";
+  bankBox.style.marginBottom = "10px";
+
+  var bankLine1 = document.createElement("div");
+  bankLine1.textContent = "ธนาคารกสิกรไทย (KBank / พร้อมเพย์)";
+
+  var bankLine2 = document.createElement("div");
+  bankLine2.textContent = "ชื่อบัญชี: นิรันต์ นนทะสินธ์";
+  bankLine2.style.fontWeight = "700";
+
+  var accRow = document.createElement("div");
+  accRow.style.display = "flex";
+  accRow.style.justifyContent = "space-between";
+  accRow.style.alignItems = "center";
+  accRow.style.gap = "8px";
+  accRow.style.marginTop = "6px";
+
+  var accText = document.createElement("span");
+  accText.textContent = "เลขบัญชี: 070-1-35676-4";
+  accText.style.fontWeight = "700";
+
+  var copyBtn = document.createElement("button");
+  copyBtn.type = "button";
+  copyBtn.textContent = "คัดลอกเลขบัญชี";
+  copyBtn.style.background = "#0f172a";
+  copyBtn.style.color = "#ffffff";
+  copyBtn.style.border = "none";
+  copyBtn.style.borderRadius = "8px";
+  copyBtn.style.padding = "6px 10px";
+  copyBtn.style.fontSize = "12px";
+  copyBtn.style.cursor = "pointer";
+  copyBtn.onclick = copyLensongAdminAcc;
+
+  accRow.appendChild(accText);
+  accRow.appendChild(copyBtn);
+  bankBox.appendChild(bankLine1);
+  bankBox.appendChild(bankLine2);
+  bankBox.appendChild(accRow);
+
+  var qrWrap = document.createElement("div");
+  qrWrap.style.textAlign = "center";
+  qrWrap.style.marginBottom = "10px";
+
+  var qrImg = document.createElement("img");
+  qrImg.src = "./QR.jpeg";
+  qrImg.alt = "QR โอนค่าตัวกลาง";
+  qrImg.style.width = "170px";
+  qrImg.style.maxWidth = "100%";
+  qrImg.style.borderRadius = "10px";
+  qrImg.style.border = "1px solid #cbd5e1";
+  qrImg.style.padding = "4px";
+  qrImg.style.background = "#ffffff";
+  qrWrap.appendChild(qrImg);
+
+  var label = document.createElement("label");
+  label.textContent = "แนบรูปสลิปค่าตัวกลางแอดมิน *";
+  label.style.display = "block";
+  label.style.fontSize = "13px";
+  label.style.fontWeight = "700";
+  label.style.marginBottom = "6px";
+
+  var fileInput = document.createElement("input");
+  fileInput.type = "file";
+  fileInput.id = "lensongFeeSlipInput";
+  fileInput.accept = "image/*";
+  fileInput.style.width = "100%";
+  fileInput.style.padding = "8px";
+  fileInput.style.border = "1px dashed #fb923c";
+  fileInput.style.borderRadius = "10px";
+  fileInput.style.fontSize = "12px";
+  fileInput.style.background = "#ffffff";
+  fileInput.onchange = function () {
+    handleLensongFeeSlipChange(key, fileInput);
+  };
+
+  var preview = document.createElement("div");
+  preview.id = "lensongFeeSlipPreview";
+  preview.style.marginTop = "8px";
+  preview.style.textAlign = "center";
+
+  var submitBtn = document.createElement("button");
+  submitBtn.type = "button";
+  submitBtn.textContent = "ยืนยันแนบสลิป & ปลดล็อกห้องงาน";
+  submitBtn.style.width = "100%";
+  submitBtn.style.marginTop = "12px";
+  submitBtn.style.background = "#ea580c";
+  submitBtn.style.color = "#ffffff";
+  submitBtn.style.border = "none";
+  submitBtn.style.borderRadius = "12px";
+  submitBtn.style.padding = "12px";
+  submitBtn.style.fontSize = "14px";
+  submitBtn.style.fontWeight = "700";
+  submitBtn.style.cursor = "pointer";
+  submitBtn.onclick = function () {
+    confirmLensongFeeAndUnlock(key, feeAmount);
+  };
+
+  card.appendChild(header);
+  card.appendChild(meta);
+  card.appendChild(bankBox);
+  card.appendChild(qrWrap);
+  card.appendChild(label);
+  card.appendChild(fileInput);
+  card.appendChild(preview);
+  card.appendChild(submitBtn);
+  overlay.appendChild(card);
+  document.body.appendChild(overlay);
+}
   overlay.innerHTML = `
     <div style="background:#ffffff;color:#0f172a;width:100%;max-width:420px;border-radius:16px;padding:16px;box-shadow:0 20px 40px rgba(0,0,0,0.3);max-height:90vh;overflow-y:auto;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
