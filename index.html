@@ -875,7 +875,7 @@
           carrierEntityType: 'ห้างหุ้นส่วน',
           authProvider: '',
           reliabilityScore: 92,
-          cloudConfig: { provider: 'none', endpoint: '', apiKey: '', connected: false },
+          cloudConfig: { provider: 'supabase', endpoint: 'https://elscvlrwzthvioazbapb.supabase.co', apiKey: 'sb_publishable_PLSMKnFq0s_5qVboez45rQ_bfg6upil', connected: false },
           integrations: {
             lineClientId: '', googleClientId: '', fbAppId: '',
             slipApiUrl: '', slipApiKey: '', lineWebhook: '',
@@ -1264,8 +1264,8 @@
           if (!Array.isArray(parsed.referrals)) {
             parsed.referrals = [];
           }
-          if (!parsed.cloudConfig) {
-            parsed.cloudConfig = { provider: 'none', endpoint: '', apiKey: '', connected: false };
+          if (!parsed.cloudConfig || !parsed.cloudConfig.endpoint) {
+            parsed.cloudConfig = { provider: 'supabase', endpoint: 'https://elscvlrwzthvioazbapb.supabase.co', apiKey: 'sb_publishable_PLSMKnFq0s_5qVboez45rQ_bfg6upil', connected: false };
           }
           if (!parsed.integrations) {
             parsed.integrations = { lineClientId: '', googleClientId: '', fbAppId: '', slipApiUrl: '', slipApiKey: '', lineWebhook: '', mapsKey: '', storageUrl: '' };
@@ -2860,6 +2860,7 @@
 
       // Init
       switchTab(state.activeTab || 'board');
+      pullStateFromCloud(true);
     })();
   </script>
 </body>
