@@ -2863,5 +2863,36 @@
       pullStateFromCloud(true);
     })();
   </script>
+  <!-- ปุ่มลอยติดต่อ LINE OA และ Facebook เพจแล่นส่ง -->
+<div style="position: fixed; bottom: 76px; right: 16px; z-index: 9999; display: flex; flex-direction: column; gap: 8px;">
+  <a href="https://line.me/R/ti/p/@844xnwxy" target="_blank" rel="noopener"
+     style="background: #06C755; color: #fff; padding: 10px 14px; border-radius: 999px; font-size: 13px; font-weight: 700; text-decoration: none; box-shadow: 0 4px 12px rgba(0,0,0,0.2); display: flex; align-items: center; gap: 6px;">
+    <span>💬 LINE @844xnwxy</span>
+  </a>
+  <a href="https://www.facebook.com" target="_blank" rel="noopener"
+     style="background: #1877F2; color: #fff; padding: 8px 14px; border-radius: 999px; font-size: 12px; font-weight: 600; text-decoration: none; box-shadow: 0 4px 12px rgba(0,0,0,0.2); display: flex; align-items: center; gap: 6px;">
+    <span>📘 เพจแล่นส่ง lensong</span>
+  </a>
+</div>
+
+<script>
+// ระบบดักจับการแนบสลิปและแจ้งเตือนเข้า LINE อัตโนมัติ (ไม่ต้องแก้โค้ดเก่า)
+document.addEventListener('change', async function (e) {
+  if (e.target && e.target.type === 'file' && e.target.files.length > 0) {
+    const fileName = e.target.files[0].name;
+    try {
+      await fetch('/api/line-notify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          message: `🚛 แจ้งเตือนระบบแล่นส่ง (lensong)\nมีการแนบไฟล์หลักฐาน/สลิปใหม่ (${fileName})\nตรวจสอบรายการได้ที่: https://trucklink-app-five.vercel.app`
+        })
+      });
+    } catch (err) {
+      console.error('LINE Notify Error:', err);
+    }
+  }
+});
+</script>
 </body>
 </html>
